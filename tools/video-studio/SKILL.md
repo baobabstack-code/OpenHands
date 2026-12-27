@@ -3,9 +3,19 @@ name: video-studio
 description: Create, edit, caption, convert, and verify videos using HyperFrames (HTML/CSS/JS to MP4) and ffmpeg-skill (FFmpeg editing, silence removal, shorts, and visual frame verification). Use when creating product demos, launch videos, explainer clips, social shorts, or editing existing footage.
 ---
 
-# Video & Launch Studio (`hyperframes` + `ffmpeg-skill`)
+# Video & Launch Studio (`generate-media` + `hyperframes` + `ffmpeg-skill`)
 
-You have both **HyperFrames** and **ffmpeg-skill** (plus the `ffmpeg` / `ffprobe` binaries) pre-installed globally in this container.
+You have **AI image generation (`generate-media`)**, **HyperFrames (`hyperframes`)**, and **`ffmpeg-skill`** (plus `ffmpeg` / `ffprobe` and `$HF_TOKEN`) pre-installed in this container.
+
+## 0. Generate AI Images & B-Roll Visuals (`generate-media`)
+
+Generate photorealistic hero images, backgrounds, or storyboards before animating them:
+
+```bash
+generate-media --prompt "cinematic dark dashboard hero background, subtle amber glow" --out /projects/hero.jpg --width 1280 --height 720
+```
+
+- Uses Hugging Face Inference (`$HF_TOKEN`) when credits are available and automatically falls back to free **Pollinations.ai** (`--provider auto|hf|pollinations`).
 
 ## 1. Create Videos from HTML/CSS/JS (`hyperframes`)
 

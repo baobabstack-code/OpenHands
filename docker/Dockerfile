@@ -197,6 +197,8 @@ RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/s
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && \
     npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43
 
+COPY --chmod=0755 scripts/generate-media.mjs /usr/local/bin/generate-media
+
 # Pre-create persistence directories with correct ownership so the
 # openhands user can write to them even when Docker creates anonymous
 # volumes (which default to root).
