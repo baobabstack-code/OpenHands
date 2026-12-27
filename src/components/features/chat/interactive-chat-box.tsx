@@ -1,5 +1,4 @@
-import { useCallback, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { useCallback, useRef, useState } from "react";
 import { CustomChatInput } from "./custom-chat-input";
 import { useBtwInterceptor } from "#/hooks/chat/use-btw-interceptor";
 import { useGoalInterceptor } from "#/hooks/chat/use-goal-interceptor";
@@ -7,22 +6,21 @@ import { useModelInterceptor } from "#/hooks/chat/use-model-interceptor";
 import { usePlanModeInterceptor } from "#/hooks/chat/use-plan-mode-interceptor";
 import { useChatAttachmentUpload } from "#/hooks/chat/use-chat-attachment-upload";
 import {
-  useLivePairSession,
-  wrapLivePairPrompt,
-} from "#/hooks/chat/use-live-pair-session";
+  useGeminiLiveVoice,
+  type GeminiVoiceName,
+} from "#/hooks/chat/use-gemini-live-voice";
 import { AgentState } from "#/types/agent-state";
 import { useActiveConversation } from "#/hooks/query/use-active-conversation";
 import { useOptionalConversationId } from "#/hooks/use-conversation-id";
 import { GitControlBar } from "./git-control-bar";
-import { LivePairStatusBar, LivePairToggleButton } from "./live-pair-bar";
+import { LivePairToggleButton } from "./live-pair-bar";
+import { LiveVoiceModal } from "./live-voice-modal";
 import { useConversationStore } from "#/stores/conversation-store";
 import { useAgentState } from "#/hooks/use-agent-state";
 import { useSubConversationTaskPolling } from "#/hooks/query/use-sub-conversation-task-polling";
 import { partitionImagesForUpload } from "#/components/features/chat/utils/chat-input.utils";
 import { isTaskPolling } from "#/utils/utils";
 import { setConversationState } from "#/utils/conversation-local-storage";
-import { displayErrorToast } from "#/utils/custom-toast-handlers";
-import { I18nKey } from "#/i18n/declaration";
 
 interface InteractiveChatBoxProps {
   onSubmit: (message: string, images: File[], files: File[]) => void;
@@ -42,7 +40,6 @@ export function InteractiveChatBox({
   placeholder,
   persistDraft = true,
 }: InteractiveChatBoxProps) {
-  const { t } = useTranslation("openhands");
   const {
     images,
     files,
@@ -87,7 +84,7 @@ export function InteractiveChatBox({
     conversationId,
     handleAfterModel,
   );
-  const handleDirectSubmit = useCallback(
+  const handleSubmit = useCallback(
     (message: string) => {
       sentToAgentRef.current = false;
       handleInterceptedSubmit(message);
@@ -101,21 +98,30 @@ export function InteractiveChatBox({
     [handleInterceptedSubmit, persistDraft, routeConversationId],
   );
 
-  const livePair = useLivePairSession({
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
+  const liveVoice = useGeminiLiveVoice({
     conversationId,
-    curAgentState,
-    onSendMessage: handleDirectSubmit,
-    onError: () => displayErrorToast(t(I18nKey.LIVE_PAIR$VOICE_ERROR)),
+    onSendMessage: handleSubmit,
   });
 
-  const handleSubmit = useCallback(
-    (message: string) => {
-      const nextMessage = livePair.isActive
-        ? wrapLivePairPrompt(message)
-        : message;
-      handleDirectSubmit(nextMessage);
+  const handleOpenLiveVoice = useCallback(() => {
+    setIsVoiceModalOpen(true);
+    void liveVoice.connect();
+  }, [liveVoice]);
+
+  const handleCloseLiveVoice = useCallback(() => {
+    liveVoice.disconnect();
+    setIsVoiceModalOpen(false);
+  }, [liveVoice]);
+
+  const handleVoiceChange = useCallback(
+    (nextVoice: GeminiVoiceName) => {
+      liveVoice.setVoiceName(nextVoice);
+      if (isVoiceModalOpen) {
+        void liveVoice.connect(nextVoice);
+      }
     },
-    [livePair.isActive, handleDirectSubmit],
+    [liveVoice, isVoiceModalOpen],
   );
 
   const handleSuggestionsClick = (suggestion: string) => {
@@ -129,22 +135,6 @@ export function InteractiveChatBox({
 
   return (
     <div data-testid="interactive-chat-box">
-      {livePair.isActive && (
-        <LivePairStatusBar
-          phase={livePair.phase}
-          isMicActive={livePair.isMicActive}
-          isMuted={livePair.isMuted}
-          isSpeaking={livePair.isSpeaking}
-          interimTranscript={livePair.interimTranscript}
-          lastSpokenPreview={livePair.lastSpokenPreview}
-          supportsSpeechRecognition={livePair.supportsSpeechRecognition}
-          supportsSpeechSynthesis={livePair.supportsSpeechSynthesis}
-          onToggleMic={livePair.toggleMic}
-          onToggleMute={livePair.toggleMute}
-          onStopSpeaking={livePair.stopSpeaking}
-          onEndSession={livePair.stopSession}
-        />
-      )}
       <CustomChatInput
         disabled={isDisabled}
         isNewConversationPending={disabled}
@@ -164,13 +154,31 @@ export function InteractiveChatBox({
           </div>
           {conversationId ? (
             <LivePairToggleButton
-              isActive={livePair.isActive}
-              onToggle={livePair.toggleActive}
+              isActive={isVoiceModalOpen}
+              onToggle={
+                isVoiceModalOpen ? handleCloseLiveVoice : handleOpenLiveVoice
+              }
               disabled={isDisabled}
             />
           ) : null}
         </div>
       ) : null}
+
+      <LiveVoiceModal
+        isOpen={isVoiceModalOpen}
+        status={liveVoice.status}
+        voiceName={liveVoice.voiceName}
+        isMicMuted={liveVoice.isMicMuted}
+        audioLevel={liveVoice.audioLevel}
+        errorMessage={liveVoice.errorMessage}
+        toolActivity={liveVoice.toolActivity}
+        transcripts={liveVoice.transcripts}
+        onVoiceChange={handleVoiceChange}
+        onToggleMicMute={liveVoice.toggleMicMute}
+        onSendText={liveVoice.sendTextTurn}
+        onRetry={() => void liveVoice.connect()}
+        onClose={handleCloseLiveVoice}
+      />
     </div>
   );
 }

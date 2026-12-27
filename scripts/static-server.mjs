@@ -36,6 +36,7 @@ import sirv from "sirv";
 
 import { applySessionKeyPolicy, DEFAULT_BIND_HOST } from "./bind-host.mjs";
 import { mountMarsWebBridge } from "./mars-web-bridge.mjs";
+import { mountGeminiLiveProxy } from "./gemini-live-proxy.mjs";
 import {
   createProxyHandlers,
   createRouter,
@@ -702,10 +703,14 @@ export function startStaticServer(config) {
     host: config.host,
     sessionApiKey: config.sessionApiKey || null,
   });
+  const geminiLive = mountGeminiLiveProxy({
+    sessionApiKey: config.sessionApiKey || null,
+  });
 
   const server = createServer((req, res) => {
     const url = req.url ?? "/";
     if (marsWeb?.handleHttp(req, res)) return;
+    if (geminiLive.handleHttp(req, res)) return;
     const backend = route(url);
     if (backend) {
       // The editor is advertised as `<origin><prefix>/?tkn=<token>`, and that
@@ -745,6 +750,7 @@ export function startStaticServer(config) {
 
   server.on("upgrade", (req, socket, head) => {
     if (marsWeb?.handleUpgrade(req, socket, head)) return;
+    if (geminiLive.handleUpgrade(req, socket, head)) return;
     const backend = route(req.url ?? "/");
     if (backend) {
       proxy.proxyWebSocket(req, socket, head, backend);
@@ -754,6 +760,7 @@ export function startStaticServer(config) {
   });
   server.on("close", uninstallDiagnostics);
   server.on("close", () => {
+    geminiLive.dispose();
     void marsWeb?.dispose().catch(() => {});
   });
 
