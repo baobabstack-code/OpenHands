@@ -122,7 +122,9 @@ export function useGitRepositories(options: UseGitRepositoriesOptions) {
       : null,
     enabled:
       enabled &&
-      (allowMissingProvider || (providers || []).length > 0) &&
+      (allowMissingProvider ||
+        active.backend.kind === "local" ||
+        (providers || []).length > 0) &&
       !!provider &&
       (!useInstallationRepos ||
         (Array.isArray(installations) && installations.length > 0)),

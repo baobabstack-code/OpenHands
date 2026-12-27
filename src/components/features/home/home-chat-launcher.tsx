@@ -62,6 +62,9 @@ import { OpenLauncherButton } from "./open-launcher-button";
 import { OpenWorkspaceDialog } from "./open-workspace-dialog";
 import { OpenRepositoryDialog } from "./open-repository-dialog";
 import { HomeGitControlBarPreview } from "./home-git-control-bar-preview";
+import { OpenRepositoryModal } from "#/components/features/chat/open-repository-modal";
+import AgentServerConversationService from "#/api/conversation-service/agent-server-conversation-service.api";
+import type { Branch, GitRepository } from "#/types/git";
 
 // How long a create may run before the "Creating conversation…" toast appears.
 const CREATING_TOAST_DELAY_MS = 600;
@@ -87,8 +90,13 @@ export function HomeChatLauncher() {
   const isLocal = backend.kind === "local";
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isLocalRepoDialogOpen, setIsLocalRepoDialogOpen] = useState(false);
   const [pendingWorkspace, setPendingWorkspace] =
     useState<LocalWorkspace | null>(null);
+  const [localRepositorySelection, setLocalRepositorySelection] = useState<{
+    repository: GitRepository;
+    branch: Branch;
+  } | null>(null);
   const {
     selection: repositorySelection,
     setSelection: setRepositorySelection,
@@ -171,7 +179,19 @@ export function HomeChatLauncher() {
     if (isLocal) writeStoredLocalWorkspaceMode(mode);
   };
 
-  const hasSelection = isLocal ? !!pendingWorkspace : !!repositorySelection;
+  const effectiveRepositorySelection = isLocal
+    ? localRepositorySelection
+      ? {
+          repository: localRepositorySelection.repository,
+          branch: localRepositorySelection.branch,
+          provider: localRepositorySelection.repository.git_provider,
+        }
+      : null
+    : repositorySelection;
+
+  const hasSelection = isLocal
+    ? !!pendingWorkspace || !!localRepositorySelection
+    : !!repositorySelection;
 
   const handleSubmit = (message: string) => {
     const trimmed = message.trim();
@@ -218,8 +238,25 @@ export function HomeChatLauncher() {
     // via sendMessageWithAttachments / flushPendingTaskAttachments. Passing
     // query here would create a duplicate text-only initial_message.
     const suppressRouterAtStart = hasPendingHomeModelPick(backend.id, orgId);
+    const localRepoClonePrefix =
+      isLocal && localRepositorySelection
+        ? (() => {
+            const { repository, branch } = localRepositorySelection;
+            const providerName =
+              repository.git_provider.charAt(0).toUpperCase() +
+              repository.git_provider.slice(1);
+            const repoDir =
+              repository.full_name.split("/").pop() || repository.full_name;
+            return `Clone ${repository.full_name} from ${providerName} into /projects/${repoDir} (using $GITHUB_TOKEN for authentication if available) and checkout branch ${branch.name}.`;
+          })()
+        : null;
+    const effectiveQuery = localRepoClonePrefix
+      ? trimmed
+        ? `${localRepoClonePrefix}\n\n${trimmed}`
+        : localRepoClonePrefix
+      : trimmed || undefined;
     let variables: Parameters<typeof createConversation>[0] = {
-      query: hasAttachments ? undefined : trimmed || undefined,
+      query: hasAttachments ? undefined : effectiveQuery,
       automationSetup: isAutomateMode,
       entryPoint: "home_chat_launcher",
       ...(suppressRouterAtStart ? { suppressRouterAtStart: true } : {}),
@@ -233,6 +270,12 @@ export function HomeChatLauncher() {
       variables = {
         ...variables,
         workingDir: pendingWorkspace.path,
+        workspaceMode: effectiveWorkspaceMode,
+      };
+    } else if (isLocal && localRepositorySelection && !isolated) {
+      variables = {
+        ...variables,
+        workingDir: "/projects",
         workspaceMode: effectiveWorkspaceMode,
       };
     } else if (isLocal && effectiveWorkspaceMode === "docker_container") {
@@ -316,6 +359,14 @@ export function HomeChatLauncher() {
         }
         const targetConversationId = data.conversation_id;
         createdTarget = targetConversationId;
+        if (isLocal && localRepositorySelection) {
+          void AgentServerConversationService.updateConversationRepository(
+            targetConversationId,
+            localRepositorySelection.repository.full_name,
+            localRepositorySelection.branch.name,
+            localRepositorySelection.repository.git_provider,
+          );
+        }
         const isTaskConversation = targetConversationId.startsWith("task-");
 
         if (hasAttachments) {
@@ -547,31 +598,49 @@ export function HomeChatLauncher() {
           {hasSelection ? (
             <HomeGitControlBarPreview
               workspace={pendingWorkspace}
-              repository={repositorySelection?.repository}
-              branch={repositorySelection?.branch}
-              provider={repositorySelection?.provider}
+              repository={effectiveRepositorySelection?.repository}
+              branch={effectiveRepositorySelection?.branch}
+              provider={effectiveRepositorySelection?.provider}
               workspaceMode={effectiveWorkspaceMode}
               workspaceModes={workspaceModes}
               backendKind={backend.kind}
-              onRepoClick={() => setIsDialogOpen(true)}
+              onRepoClick={() => {
+                if (isLocal && localRepositorySelection) {
+                  setIsLocalRepoDialogOpen(true);
+                } else {
+                  setIsDialogOpen(true);
+                }
+              }}
               onClear={
                 isLocal
-                  ? () => setPendingWorkspace(null)
+                  ? () => {
+                      setPendingWorkspace(null);
+                      setLocalRepositorySelection(null);
+                    }
                   : clearRepositorySelection
               }
               onWorkspaceModeChange={setWorkspaceMode}
             />
           ) : (
-            <OpenLauncherButton
-              kind={isLocal ? "local" : "cloud"}
-              onClick={() => setIsDialogOpen(true)}
-              disabled={
-                isCreating ||
-                isAutomateMode ||
-                Boolean(workspacesUnsupportedMessage)
-              }
-              disabledTooltip={workspacesUnsupportedMessage}
-            />
+            <>
+              <OpenLauncherButton
+                kind={isLocal ? "local" : "cloud"}
+                onClick={() => setIsDialogOpen(true)}
+                disabled={
+                  isCreating ||
+                  isAutomateMode ||
+                  Boolean(workspacesUnsupportedMessage)
+                }
+                disabledTooltip={workspacesUnsupportedMessage}
+              />
+              {isLocal && (
+                <OpenLauncherButton
+                  kind="cloud"
+                  onClick={() => setIsLocalRepoDialogOpen(true)}
+                  disabled={isCreating || isAutomateMode}
+                />
+              )}
+            </>
           )}
           {isLocal && !hasSelection && workspaceModes.length > 0 ? (
             <WorkspaceModeSelector
@@ -608,11 +677,25 @@ export function HomeChatLauncher() {
       </div>
 
       {isLocal ? (
-        <OpenWorkspaceDialog
-          isOpen={isDialogOpen}
-          onClose={() => setIsDialogOpen(false)}
-          onConfirm={setPendingWorkspace}
-        />
+        <>
+          <OpenWorkspaceDialog
+            isOpen={isDialogOpen}
+            onClose={() => setIsDialogOpen(false)}
+            onConfirm={(workspace) => {
+              setLocalRepositorySelection(null);
+              setPendingWorkspace(workspace);
+            }}
+          />
+          <OpenRepositoryModal
+            isOpen={isLocalRepoDialogOpen}
+            onClose={() => setIsLocalRepoDialogOpen(false)}
+            onLaunch={(repository, branch) => {
+              setPendingWorkspace(null);
+              setLocalRepositorySelection({ repository, branch });
+            }}
+            isLocalBackend
+          />
+        </>
       ) : (
         <OpenRepositoryDialog
           isOpen={isDialogOpen}

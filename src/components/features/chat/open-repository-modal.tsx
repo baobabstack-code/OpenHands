@@ -12,12 +12,15 @@ import { GitRepoDropdown } from "#/components/features/home/git-repo-dropdown/gi
 import { GitBranchDropdown } from "#/components/features/home/git-branch-dropdown/git-branch-dropdown";
 import { GitProviderDropdown } from "#/components/features/home/git-provider-dropdown/git-provider-dropdown";
 import { useUserProviders } from "#/hooks/use-user-providers";
+import { formControlFieldClassName } from "#/utils/form-control-classes";
+import BranchIcon from "#/icons/u-code-branch.svg?react";
 
 interface OpenRepositoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLaunch: (repository: GitRepository, branch: Branch) => void;
   defaultProvider?: Provider;
+  isLocalBackend?: boolean;
 }
 
 export function OpenRepositoryModal({
@@ -25,6 +28,7 @@ export function OpenRepositoryModal({
   onClose,
   onLaunch,
   defaultProvider = "github",
+  isLocalBackend = false,
 }: OpenRepositoryModalProps) {
   const { t } = useTranslation("openhands");
   const { providers } = useUserProviders();
@@ -57,15 +61,26 @@ export function OpenRepositoryModal({
     [selectedProvider],
   );
 
-  const handleRepositoryChange = useCallback((repository?: GitRepository) => {
-    if (repository) {
-      setSelectedRepository(repository);
-      setSelectedBranch(null);
-    } else {
-      setSelectedRepository(null);
-      setSelectedBranch(null);
-    }
-  }, []);
+  const handleRepositoryChange = useCallback(
+    (repository?: GitRepository) => {
+      if (repository) {
+        setSelectedRepository(repository);
+        setSelectedBranch(
+          isLocalBackend
+            ? {
+                name: repository.main_branch || "main",
+                commit_sha: "",
+                protected: false,
+              }
+            : null,
+        );
+      } else {
+        setSelectedRepository(null);
+        setSelectedBranch(null);
+      }
+    },
+    [isLocalBackend],
+  );
 
   const handleBranchSelect = useCallback((branch: Branch | null) => {
     setSelectedBranch(branch);
@@ -91,7 +106,7 @@ export function OpenRepositoryModal({
 
   const activeProvider =
     selectedRepository?.git_provider || selectedProvider || defaultProvider;
-  const canLaunch = !!selectedRepository && !!selectedBranch;
+  const canLaunch = !!selectedRepository && !!selectedBranch?.name.trim();
 
   return (
     <ModalBackdrop onClose={handleClose}>
@@ -130,15 +145,44 @@ export function OpenRepositoryModal({
               className="w-full"
             />
 
-            <GitBranchDropdown
-              repository={selectedRepository?.full_name || null}
-              provider={activeProvider}
-              selectedBranch={selectedBranch}
-              onBranchSelect={handleBranchSelect}
-              defaultBranch={selectedRepository?.main_branch || null}
-              disabled={!selectedRepository}
-              className="w-full"
-            />
+            {isLocalBackend ? (
+              <div className="relative flex items-center w-full">
+                <BranchIcon
+                  width={16}
+                  height={16}
+                  className="absolute left-3 text-muted pointer-events-none"
+                />
+                <input
+                  type="text"
+                  data-testid="local-branch-input"
+                  value={selectedBranch?.name ?? ""}
+                  disabled={!selectedRepository}
+                  placeholder={t(I18nKey.COMMON$SELECT_BRANCH_PLACEHOLDER)}
+                  onChange={(e) =>
+                    setSelectedBranch(
+                      e.target.value
+                        ? {
+                            name: e.target.value,
+                            commit_sha: "",
+                            protected: false,
+                          }
+                        : null,
+                    )
+                  }
+                  className={`${formControlFieldClassName} w-full pl-9 pr-3 py-2 text-sm`}
+                />
+              </div>
+            ) : (
+              <GitBranchDropdown
+                repository={selectedRepository?.full_name || null}
+                provider={activeProvider}
+                selectedBranch={selectedBranch}
+                onBranchSelect={handleBranchSelect}
+                defaultBranch={selectedRepository?.main_branch || null}
+                disabled={!selectedRepository}
+                className="w-full"
+              />
+            )}
           </div>
         </div>
 

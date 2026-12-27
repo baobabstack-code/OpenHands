@@ -172,7 +172,11 @@ export function GitControlBar({ onSuggestionsClick }: GitControlBarProps) {
           const providerName =
             repository.git_provider.charAt(0).toUpperCase() +
             repository.git_provider.slice(1);
-          const clonePrompt = `Clone ${repository.full_name} from ${providerName} and checkout branch ${branch.name}.`;
+          const repoDir =
+            repository.full_name.split("/").pop() || repository.full_name;
+          const clonePrompt = isLocalBackend
+            ? `Clone ${repository.full_name} from ${providerName} into /projects/${repoDir} (using $GITHUB_TOKEN for authentication if available) and checkout branch ${branch.name}.`
+            : `Clone ${repository.full_name} from ${providerName} and checkout branch ${branch.name}.`;
           const pendingId = conversationId
             ? enqueuePendingMessage({ conversationId, text: clonePrompt })
             : null;
@@ -203,16 +207,10 @@ export function GitControlBar({ onSuggestionsClick }: GitControlBarProps) {
     );
   };
 
-  // Local backends never use the remote-repo "Connect Repo" CTA, so suppress the
-  // empty-state button there. A repo or workspace label inferred from local git
-  // metadata is still informational and stays visible.
-  const showRepoButton =
-    !isLocalBackend || !!selectedRepository || !!workspaceName;
-  // On a local backend the informational pill (e.g. workspace name, or a repo
-  // detected without a recognized provider) should not open the remote-repo
-  // modal — that flow is cloud-only. Disable the button in that case so the
-  // click is a no-op. Linkable repos render as <a> and ignore `disabled`.
-  const isRepoButtonInert = isLocalBackend && !hasRepository;
+  // Show the repo button on both cloud and local backends so self-hosted users
+  // can import a GitHub repository directly from the chat control bar.
+  const showRepoButton = true;
+  const isRepoButtonInert = false;
 
   // True when the bar will render at least one chip (cloud always shows
   // "Open Repository"; local needs a repo or a workspace name; selected
@@ -294,6 +292,7 @@ export function GitControlBar({ onSuggestionsClick }: GitControlBarProps) {
         onClose={() => setIsOpenRepoModalOpen(false)}
         onLaunch={handleLaunchRepository}
         defaultProvider={gitProvider}
+        isLocalBackend={isLocalBackend}
       />
     </div>
   );

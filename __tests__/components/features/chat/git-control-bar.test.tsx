@@ -166,14 +166,14 @@ describe("GitControlBar repo button visibility", () => {
     vi.mocked(getStoredConversationMetadata).mockReturnValue(null);
   });
 
-  it("hides the repo button on a local backend with no repository or workspace name", () => {
+  it("shows the repo button on a local backend with no repository or workspace name", () => {
     vi.mocked(useActiveBackend).mockReturnValue(makeBackend("local"));
 
     renderWithProviders(<GitControlBar onSuggestionsClick={vi.fn()} />);
 
-    expect(
-      screen.queryByTestId("git-control-bar-repo-button"),
-    ).not.toBeInTheDocument();
+    const button = screen.getByTestId("git-control-bar-repo-button");
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveAttribute("data-disabled", "false");
   });
 
   it("shows the repo button on a cloud backend with no repository connected", () => {
@@ -186,7 +186,7 @@ describe("GitControlBar repo button visibility", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the repo button as disabled on a local backend when only a workspace name is available", () => {
+  it("renders the repo button as enabled on a local backend when only a workspace name is available", () => {
     vi.mocked(useActiveBackend).mockReturnValue(makeBackend("local"));
     vi.mocked(getStoredConversationMetadata).mockReturnValue({
       selected_workspace: "/projects/my-app",
@@ -195,7 +195,7 @@ describe("GitControlBar repo button visibility", () => {
     renderWithProviders(<GitControlBar onSuggestionsClick={vi.fn()} />);
 
     const button = screen.getByTestId("git-control-bar-repo-button");
-    expect(button).toHaveAttribute("data-disabled", "true");
+    expect(button).toHaveAttribute("data-disabled", "false");
   });
 
   it("renders the repo button as disabled while conversation history is loading", () => {
