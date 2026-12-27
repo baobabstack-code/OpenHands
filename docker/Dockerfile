@@ -186,6 +186,12 @@ COPY --from=config-gen /tmp/defaults.env /opt/agent-canvas/defaults.env
 COPY docker/entrypoint.sh /opt/agent-canvas/entrypoint.sh
 RUN chmod +x /opt/agent-canvas/entrypoint.sh
 
+# Install Strix security pentesting CLI (from baobabstack-code/strix) so
+# OpenHands can run exploit-verified security scans via the unified LiteLLM proxy.
+RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/strix.git" 2>/dev/null \
+    || pip install --no-cache-dir --no-deps "git+https://github.com/baobabstack-code/strix.git" \
+    || true
+
 # Pre-create persistence directories with correct ownership so the
 # openhands user can write to them even when Docker creates anonymous
 # volumes (which default to root).
@@ -193,9 +199,12 @@ RUN mkdir -p /home/openhands/.openhands/agent-canvas/conversations \
              /home/openhands/.openhands/agent-canvas/bash_events \
              /home/openhands/.openhands/agent-canvas/workspaces \
              /home/openhands/.openhands/automation \
+             /home/openhands/.openhands/skills/autonomous-factory \
              /projects && \
     chmod 755 /home/openhands && \
     chown -R openhands:openhands /home/openhands/.openhands /projects
+
+COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /home/openhands/.openhands/skills/autonomous-factory/SKILL.md
 
 USER openhands
 
