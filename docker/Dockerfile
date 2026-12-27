@@ -192,6 +192,11 @@ RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/s
     || pip install --no-cache-dir --no-deps "git+https://github.com/baobabstack-code/strix.git" \
     || true
 
+# Install FFmpeg + HyperFrames + ffmpeg-skill (pinned >=7-day-old releases) so
+# OpenHands can render HTML/CSS/JS launch videos and edit/caption/verify MP4s.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && \
+    npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43
+
 # Pre-create persistence directories with correct ownership so the
 # openhands user can write to them even when Docker creates anonymous
 # volumes (which default to root).
@@ -200,11 +205,13 @@ RUN mkdir -p /home/openhands/.openhands/agent-canvas/conversations \
              /home/openhands/.openhands/agent-canvas/workspaces \
              /home/openhands/.openhands/automation \
              /home/openhands/.openhands/skills/autonomous-factory \
+             /home/openhands/.openhands/skills/video-studio \
              /projects && \
     chmod 755 /home/openhands && \
     chown -R openhands:openhands /home/openhands/.openhands /projects
 
 COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /home/openhands/.openhands/skills/autonomous-factory/SKILL.md
+COPY --chown=openhands:openhands tools/video-studio/SKILL.md /home/openhands/.openhands/skills/video-studio/SKILL.md
 
 USER openhands
 
