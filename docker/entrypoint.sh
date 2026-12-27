@@ -337,6 +337,13 @@ if [ -z "${LOCAL_BACKEND_API_KEY:-}" ] && [ -z "${OH_SESSION_API_KEYS_0:-}" ]; t
     chmod 600 "$API_KEY_FILE"
     log "Generated API key (persisted to $API_KEY_FILE)"
   fi
+fi
+
+# Always propagate LOCAL_BACKEND_API_KEY to agent-server's OH_SESSION_API_KEYS_0
+# when OH_SESSION_API_KEYS_0 is not explicitly set. Without this, setting
+# LOCAL_BACKEND_API_KEY secures the automation server while leaving agent-server
+# unauthenticated, causing the UI to skip API-key login and hit 401s on /api/automation/*.
+if [ -z "${OH_SESSION_API_KEYS_0:-}" ] && [ -n "${LOCAL_BACKEND_API_KEY:-}" ]; then
   export OH_SESSION_API_KEYS_0="$LOCAL_BACKEND_API_KEY"
 fi
 
