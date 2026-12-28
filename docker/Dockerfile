@@ -192,12 +192,14 @@ RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/s
     || pip install --no-cache-dir --no-deps "git+https://github.com/baobabstack-code/strix.git" \
     || true
 
-# Install FFmpeg + HyperFrames + ffmpeg-skill + Hypit (pinned >=7-day-old releases) so
-# OpenHands can render HTML/CSS/JS demos, clone/produce SVML short-form UGC ads, and edit/verify MP4s.
+# Install FFmpeg + HyperFrames + ffmpeg-skill + Hypit + edge-tts (pinned >=7-day-old releases) so
+# OpenHands can generate voiceovers, fetch stock B-roll, render HTML/CSS/JS demos, clone/produce SVML short-form UGC ads, and edit/verify MP4s.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && \
-    npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43 @hypit/hypit@0.3.8
+    npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43 @hypit/hypit@0.3.8 && \
+    (uv pip install --system edge-tts==7.4.2 2>/dev/null || pip install --no-cache-dir edge-tts==7.4.2)
 
 COPY --chmod=0755 scripts/generate-media.mjs /usr/local/bin/generate-media
+COPY --chmod=0755 scripts/fetch-broll.mjs /usr/local/bin/fetch-broll
 
 # Pre-create persistence directories with correct ownership so the
 # openhands user can write to them even when Docker creates anonymous

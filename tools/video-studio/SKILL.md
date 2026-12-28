@@ -7,15 +7,21 @@ description: Create, clone, edit, caption, convert, and verify videos using gene
 
 You have **AI image generation (`generate-media`)**, **Hypit (`hypit`)**, **HyperFrames (`hyperframes`)**, and **`ffmpeg-skill`** (plus `ffmpeg` / `ffprobe` and `$HF_TOKEN`) pre-installed in this container.
 
-## 0. Generate AI Images & B-Roll Visuals (`generate-media`)
+## 0. Generate Voiceovers (`edge-tts`), Stock B-Roll (`fetch-broll`) & AI Images (`generate-media`)
 
-Generate photorealistic hero images, B-roll panels, or storyboards before animating them:
-
-```bash
-generate-media --prompt "cinematic dark dashboard hero background, subtle amber glow" --out /projects/hero.jpg --width 1280 --height 720
-```
-
-- Uses Hugging Face Inference (`$HF_TOKEN`) when credits are available and automatically falls back to free **Pollinations.ai** (`--provider auto|hf|pollinations`).
+- **Studio Voiceovers + Subtitles (`edge-tts`)**:
+  ```bash
+  edge-tts --voice en-US-AndrewNeural --text "Your hook and script here." --write-media /projects/voice.mp3 --write-subtitles /projects/voice.vtt
+  ```
+  (List voices with `edge-tts --list-voices`.)
+- **Free HD Stock Video/Photo B-Roll (`fetch-broll`)** *(uses `$PEXELS_API_KEY` or `$PIXABAY_API_KEY`)*:
+  ```bash
+  fetch-broll --query "developer coding neon desk" --type video --orientation portrait --out /projects/broll.mp4
+  ```
+- **AI Images & Hero Visuals (`generate-media`)** *(uses `$HF_TOKEN` with automatic free Pollinations.ai fallback)*:
+  ```bash
+  generate-media --prompt "cinematic dark dashboard hero background, subtle amber glow" --out /projects/hero.jpg --width 1280 --height 720
+  ```
 
 ## 1. Short-Form Social, UGC Ads & Viral Video Cloning (`hypit` / SVML)
 
@@ -45,9 +51,15 @@ Use `ffmpeg-skill` (and `ffmpeg` / `ffprobe`) for post-production editing and qu
 - **Edit in a single encode**: trim, cut silences, burn captions, mix audio, or convert 16:9 demos into 9:16 vertical shorts.
 - **Verify last**: extract key frames / contact sheet and inspect audio levels and duration to confirm the final MP4 is clean and artifact-free.
 
-## Combined Media & Launch Pipeline
+## 4. Schedule & Publish to Facebook, YouTube & TikTok (`Postiz`)
 
-1. Query `graphify` MCP to summarize what shipped or what product value to pitch.
-2. Generate custom B-roll / visuals with `generate-media`.
-3. Use `hypit` (SVML) for word-synced short-form social / UGC ad variants, or `hyperframes` for HTML/CSS/JS product demos & data visuals.
-4. Polish, cut, and visually verify the final MP4s with `ffmpeg-skill`, then report the output paths under `/projects/`.
+- **Postiz** is deployed at `$POSTIZ_URL` (`https://postiz.baobabstack.duckdns.org`).
+- Once `$POSTIZ_API_KEY` is configured, upload finished MP4s and schedule/draft posts across Facebook, YouTube, and TikTok via the Postiz Public API (`$POSTIZ_URL/api/public/v1/...`).
+
+## Combined End-to-End Distribution Pipeline
+
+1. Write hooks/scripts using your bundled `copywriting` / `boring-marketing-creative` skills.
+2. Generate narration + `.vtt` word timings with `edge-tts`.
+3. Pull HD stock B-roll (`fetch-broll`) and/or AI visuals (`generate-media`).
+4. Assemble word-synced 9:16 social/UGC variants in `hypit` (SVML) or 16:9 demos in `hyperframes`.
+5. Polish and verify frames with `ffmpeg-skill`, then queue for Facebook, YouTube, and TikTok in Postiz.
