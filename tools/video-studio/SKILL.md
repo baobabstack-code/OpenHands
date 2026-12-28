@@ -14,9 +14,10 @@ You have **AI image generation (`generate-media`)**, **Hypit (`hypit`)**, **Hype
   edge-tts --voice en-US-AndrewNeural --text "Your hook and script here." --write-media /projects/voice.mp3 --write-subtitles /projects/voice.vtt
   ```
   (List voices with `edge-tts --list-voices`.)
-- **Free HD Stock Video/Photo B-Roll (`fetch-broll`)** *(uses `$PEXELS_API_KEY` or `$PIXABAY_API_KEY`)*:
+- **Free Keyless Stock Video, Music & Photo B-Roll (`fetch-broll`)** *(works with ZERO API keys via Internet Archive `archive.org`, Wikimedia Commons & Pollinations.ai; also uses Pexels/Pixabay if keys are set)*:
   ```bash
-  fetch-broll --query "developer coding neon desk" --type video --orientation portrait --out /projects/broll.mp4
+  fetch-broll --query "city night" --type video --out /projects/broll.mp4
+  fetch-broll --query "electronic upbeat" --type audio --out /projects/music.mp3
   ```
 - **AI Images & Hero Visuals (`generate-media`)** *(uses `$HF_TOKEN` with automatic free Pollinations.ai fallback)*:
   ```bash
@@ -32,15 +33,16 @@ Use `hypit` (`@hypit/hypit`) for spoken-word short-form marketing, TikTok/Reels/
 - **Clone & spin variants**: inspect a reference clip's pacing/hooks, capture it as a reusable `.svml` workflow under `/projects/<campaign>`, then swap hooks, products, or personas to render multiple ad variants.
 - **VPS memory safety**: this Coolify server has 12 GB RAM shared with other services — always keep Chromium render concurrency low (2–4 workers) rather than spawning dozens of parallel browsers.
 
-## 2. Create Product Demos & Motion Graphics (`hyperframes`)
+## 2. React Motion Graphics & YouTube Explainers (`remotion`)
 
-Use `hyperframes` to generate deterministic, frame-accurate MP4 videos from HTML, CSS, JavaScript, SVG charts, and media assets (product demos, launch videos, kinetic typography, animated data charts, explainers).
+Use `remotion` (`remotion@4.0.550` / `@remotion/cli@4.0.550`) for rich React/TypeScript motion graphics, animated charts, YouTube explainers, and reusable component templates:
 
-- Check CLI options: `hyperframes --help`
-- Typical workflow:
-  1. Create a clean project folder under `/projects/<video-name>` with `index.html` and deterministic time-driven animations (`window.__hf` / seekable timeline).
-  2. Render to MP4 with `hyperframes render` (or `hyperframes build` per `hyperframes --help`).
-  3. Inspect rendered frames with `ffmpeg-skill` before delivering the final MP4.
+- Check CLI options: `remotion --help`
+- Always pass `--concurrency=2` when rendering (`remotion render ... --concurrency=2`) to stay memory-safe on the 12 GB VPS.
+
+## 3. Lightweight HTML/CSS Product Demos (`hyperframes`)
+
+Use `hyperframes` for zero-React HTML/CSS/JS animations and Apache-2.0 demos (`hyperframes --help`).
 
 ## 3. Edit, Caption & Verify Videos (`ffmpeg-skill`)
 
