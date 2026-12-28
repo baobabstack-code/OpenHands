@@ -214,6 +214,7 @@ RUN mkdir -p /home/openhands/.openhands/agent-canvas/conversations \
 
 COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /home/openhands/.openhands/skills/autonomous-factory/SKILL.md
 COPY --chown=openhands:openhands tools/video-studio/SKILL.md /home/openhands/.openhands/skills/video-studio/SKILL.md
+COPY --chown=openhands:openhands tools/aas-skills/ /home/openhands/.openhands/skills/
 
 USER openhands
 
