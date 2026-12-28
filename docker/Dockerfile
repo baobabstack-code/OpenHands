@@ -192,10 +192,10 @@ RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/s
     || pip install --no-cache-dir --no-deps "git+https://github.com/baobabstack-code/strix.git" \
     || true
 
-# Install FFmpeg + HyperFrames + ffmpeg-skill (pinned >=7-day-old releases) so
-# OpenHands can render HTML/CSS/JS launch videos and edit/caption/verify MP4s.
+# Install FFmpeg + HyperFrames + ffmpeg-skill + Hypit (pinned >=7-day-old releases) so
+# OpenHands can render HTML/CSS/JS demos, clone/produce SVML short-form UGC ads, and edit/verify MP4s.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && \
-    npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43
+    npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43 @hypit/hypit@0.3.8
 
 COPY --chmod=0755 scripts/generate-media.mjs /usr/local/bin/generate-media
 
