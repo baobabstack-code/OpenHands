@@ -49,7 +49,10 @@ ARG VITE_WORKING_DIR="/home/openhands/.openhands/agent-canvas/workspaces"
 ENV VITE_POSTHOG_API_KEY=${VITE_POSTHOG_API_KEY}
 ENV VITE_BASE_PATH=${VITE_BASE_PATH}
 ENV VITE_WORKING_DIR=${VITE_WORKING_DIR}
-RUN npm run build
+# Bump React Router v8's hardcoded 10s internal prerender preview-server
+# timeout (1e4) to 120s with retries so builds on busy VPS hosts do not flake.
+RUN node -e "const fs=require('fs'),p='node_modules/@react-router/dev/dist/vite.js';let s=fs.readFileSync(p,'utf8');const o='retryCount = 0, retryDelay = 500, maxRedirects = 0, timeout = 1e4';if(s.includes(o)){fs.writeFileSync(p,s.replace(o,'retryCount = 2, retryDelay = 1000, maxRedirects = 0, timeout = 12e4'));}" && \
+    npm run build
 
 # ── Stage 1b: Generate shell-sourceable defaults from config/defaults.json ──
 # This avoids needing jq/python at container runtime to parse the JSON.
