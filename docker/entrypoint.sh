@@ -610,6 +610,9 @@ trap 'exit 0' SIGINT SIGTERM
 # <<< docker-exit-status
 
 # ── 1. Start Agent Server ────────────────────────────────────────────────────
+if [ "${OPENHANDS_DESKTOP:-false}" = "true" ] && command -v Xvnc >/dev/null 2>&1 && command -v websockify >/dev/null 2>&1; then
+  export DISPLAY=":99"
+fi
 log "Starting agent-server on port $AGENT_SERVER_PORT..."
 
 if command -v openhands-agent-server >/dev/null 2>&1; then
@@ -736,6 +739,26 @@ if wait "$WAIT_PID1"; then
 fi
 wait "$WAIT_PID2"
 
+# ── 3b. (Optional) Virtual Desktop (TigerVNC + Xfce + noVNC) ─────────────────
+DESKTOP_ROUTE_ARGS=()
+if [ "${OPENHANDS_DESKTOP:-false}" = "true" ] && command -v Xvnc >/dev/null 2>&1 && command -v websockify >/dev/null 2>&1; then
+  log "Starting virtual desktop on DISPLAY=:99 (noVNC proxy at /desktop)..."
+  export DISPLAY=":99"
+  Xvnc :99 -geometry 1440x900 -depth 24 -localhost -SecurityTypes None -rfbport 5999 &
+  PIDS+=($!)
+  for _ in $(seq 1 20); do
+    [ -S /tmp/.X11-unix/X99 ] && break
+    sleep 0.25
+  done
+  DISPLAY=:99 dbus-run-session -- sh -c 'xfsettingsd & xfwm4 & xfdesktop & exec xfce4-panel --sm-client-disable' &
+  PIDS+=($!)
+  websockify --web=/usr/share/novnc 127.0.0.1:6080 127.0.0.1:5999 &
+  PIDS+=($!)
+  SESSION_API_KEY="$EFFECTIVE_SESSION_KEY" DESKTOP_PROXY_PORT=6081 NOVNC_PORT=6080 node /opt/agent-canvas/desktop-proxy.mjs &
+  PIDS+=($!)
+  DESKTOP_ROUTE_ARGS=(--route "/desktop=http://127.0.0.1:6081")
+fi
+
 # ── 4. Start static server (frontend + proxy) ────────────────────────────────
 log "Starting frontend + proxy on port $PORT..."
 
@@ -788,6 +811,7 @@ SESSION_API_KEY="$EFFECTIVE_SESSION_KEY" node /opt/agent-canvas/static-server.mj
   --route "/docs=http://127.0.0.1:${AGENT_SERVER_PORT}" \
   --route "/redoc=http://127.0.0.1:${AGENT_SERVER_PORT}" \
   --route "/openapi.json=http://127.0.0.1:${AGENT_SERVER_PORT}" \
+  "${DESKTOP_ROUTE_ARGS[@]}" \
   --route "$VSCODE_ROUTE" \
   --vscode-base-path "$VSCODE_BASE_PATH" \
   --no-referrer-prefix "$VSCODE_BASE_PATH" &

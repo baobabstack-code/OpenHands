@@ -42,4 +42,15 @@ Break the episode into **8–12 timed shots** (each 2.0–4.5s) in a table:
 1. **Multi-character voiceover ($0):** Generate distinct realistic voices per character with **Edge-TTS** (`edge-tts --voice en-US-JennyNeural`, `en-US-GuyNeural`, `en-US-AnaNeural`, etc.) with word-level timestamps for burned-in captions.
 2. **Scene clips & motion ($0):** Animate generated keyframes with Ken Burns pan/push-in via **FFmpeg** (or compose dynamic overlays/captions via **HyperFrames** / **Remotion**).
 3. **Final vertical render:** Export `1080x1920`, 30fps, H.264/AAC (`-movflags +faststart`), loudness-normalized (`-14 LUFS`), with bold high-contrast center-safe captions.
-4. **Publish:** Queue Episode 1 + thumbnail + caption + hashtags in **Postiz** (`https://postiz.baobabstack.duckdns.org`) for YouTube Shorts, Facebook Reels, and TikTok.
+4. **Publish:** Queue Episode 1 + thumbnail + caption + hashtags in **Postiz** (`$POSTIZ_URL`, default `https://postiz.baobabmail.dev`) for YouTube Shorts, Facebook Reels, Instagram, and TikTok.
+
+## Postiz Public API v1 Publishing Recipe
+- **Auth header:** `Authorization: $POSTIZ_API_KEY` *(raw API key, **NOT** `Bearer ...`)*
+- **List channels:** `GET $POSTIZ_URL/api/public/v1/integrations`
+- **Upload MP4:** `POST $POSTIZ_URL/api/public/v1/upload` (`multipart/form-data`, field `file`) → returns `{ "id": "...", "path": "..." }`
+- **Create / schedule post:** `POST $POSTIZ_URL/api/public/v1/posts` MUST include top-level `"type"` (`"now" | "schedule" | "draft"`), `"date"` (ISO-8601 UTC), `"shortLink": false`, `"tags": []`, and per-post `"value": [{ "content": "...", "image": [{ "id": "...", "path": "..." }] }]` plus `"settings"` with `"__type"` matching the integration identifier:
+  - **YouTube:** `{"__type":"youtube","title":"...","type":"public","selfDeclaredMadeForKids":"no"}`
+  - **TikTok:** `{"__type":"tiktok","title":"...","privacy_level":"PUBLIC_TO_EVERYONE","duet":true,"stitch":true,"comment":true,"autoAddMusic":"no","brand_content_toggle":false,"brand_organic_toggle":false,"content_posting_method":"DIRECT_POST"}`
+  - **Facebook:** `{"__type":"facebook","post_type":"post","title":"..."}`
+  - **Instagram:** `{"__type":"instagram","post_type":"post"}`
+- **Common pitfall:** Omitting `shortLink`, `tags`, `settings.__type`, or passing string URLs in `image` instead of `{ "id", "path" }` causes Postiz to return HTTP 400/500.

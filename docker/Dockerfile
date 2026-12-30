@@ -147,6 +147,7 @@ COPY --from=frontend-build /build/build /opt/agent-canvas/frontend
 # Copy the static-server scripts and their production runtime deps.
 COPY scripts/static-server.mjs /opt/agent-canvas/static-server.mjs
 COPY scripts/gemini-live-proxy.mjs /opt/agent-canvas/gemini-live-proxy.mjs
+COPY scripts/desktop-proxy.mjs /opt/agent-canvas/desktop-proxy.mjs
 COPY scripts/bind-host.mjs /opt/agent-canvas/bind-host.mjs
 COPY scripts/proxy-utils.mjs /opt/agent-canvas/proxy-utils.mjs
 # static-server.mjs mounts the MARS web bridge, which pulls in these modules.
@@ -197,6 +198,14 @@ RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/s
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && \
     npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43 @hypit/hypit@0.3.8 remotion@4.0.550 @remotion/cli@4.0.550 && \
     (uv pip install --system edge-tts==7.4.2 2>/dev/null || pip install --no-cache-dir edge-tts==7.4.2)
+
+# Optional virtual desktop (TigerVNC + Xfce + noVNC + Chromium).
+# Nothing starts at boot unless OPENHANDS_DESKTOP=true is set at runtime.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    tigervnc-standalone-server xfce4-panel xfwm4 xfdesktop4 xfce4-settings xfce4-terminal \
+    dbus-x11 x11-xserver-utils x11-utils xauth fonts-dejavu-core novnc websockify chromium && \
+    mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --chmod=0755 scripts/generate-media.mjs /usr/local/bin/generate-media
 COPY --chmod=0755 scripts/fetch-broll.mjs /usr/local/bin/fetch-broll

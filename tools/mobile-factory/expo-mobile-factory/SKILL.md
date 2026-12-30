@@ -36,4 +36,15 @@ Build production-ready **iOS + Android + Web** apps from a single TypeScript / R
 ## 4. App-to-Viral-Promo Pipeline (Software → Media Factory)
 1. Use `run-cloud` MCP (`ios recording`) to record a clean 15–30s live walkthrough video of the finished app on an iPhone simulator.
 2. Hand the recorded `.mp4` to **Hermes Agent** (`ghost-editor` / `hyperframes` / `viral-drama-studio`) to add voiceover (**Edge-TTS**), bold captions, and vertical `1080x1920` framing.
-3. Schedule the launch reel across **YouTube Shorts, Facebook Reels, and TikTok** via **Postiz** (`https://postiz.baobabstack.duckdns.org`).
+3. Schedule the launch reel across **YouTube Shorts, Facebook Reels, Instagram, and TikTok** via **Postiz** (`$POSTIZ_URL`, default `https://postiz.baobabmail.dev`).
+
+## Postiz Public API v1 Publishing Recipe
+- **Auth header:** `Authorization: $POSTIZ_API_KEY` *(raw API key, **NOT** `Bearer ...`)*
+- **List channels:** `GET $POSTIZ_URL/api/public/v1/integrations`
+- **Upload MP4:** `POST $POSTIZ_URL/api/public/v1/upload` (`multipart/form-data`, field `file`) → returns `{ "id": "...", "path": "..." }`
+- **Create / schedule post:** `POST $POSTIZ_URL/api/public/v1/posts` MUST include top-level `"type"` (`"now" | "schedule" | "draft"`), `"date"` (ISO-8601 UTC), `"shortLink": false`, `"tags": []`, and per-post `"value": [{ "content": "...", "image": [{ "id": "...", "path": "..." }] }]` plus `"settings"` with `"__type"` matching the integration identifier:
+  - **YouTube:** `{"__type":"youtube","title":"...","type":"public","selfDeclaredMadeForKids":"no"}`
+  - **TikTok:** `{"__type":"tiktok","title":"...","privacy_level":"PUBLIC_TO_EVERYONE","duet":true,"stitch":true,"comment":true,"autoAddMusic":"no","brand_content_toggle":false,"brand_organic_toggle":false,"content_posting_method":"DIRECT_POST"}`
+  - **Facebook:** `{"__type":"facebook","post_type":"post","title":"..."}`
+  - **Instagram:** `{"__type":"instagram","post_type":"post"}`
+- **Common pitfall:** Omitting `shortLink`, `tags`, `settings.__type`, or passing string URLs in `image` instead of `{ "id", "path" }` causes Postiz to return HTTP 400/500.
