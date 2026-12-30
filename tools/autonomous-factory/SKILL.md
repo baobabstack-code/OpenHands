@@ -1,30 +1,37 @@
 ---
 name: autonomous-factory
-description: End-to-end Autonomous Software Factory workflow combining OpenHands, Graphify MCP, Strix security pentesting, Hermes Agent, and LiteLLM on Coolify. Use when building features, auditing security before merge, or coordinating across the BaobabStack agent services.
+description: End-to-end Autonomous Software, Mobile, Media & Sales Factory workflow combining OpenHands, all 7 MCP servers, Video Gallery (/media/), Desktop (/desktop/), Postiz, Strix security, Hermes Agent, and fast $0 LiteLLM models on Coolify.
 ---
 
-# Autonomous Software Factory Workflow
+# Autonomous Software, Mobile, Media & Sales Factory
 
-You are running inside the unified BaobabStack Autonomous Software Factory on Coolify. All services share the unified LiteLLM proxy (`https://litellm.baobabstack.duckdns.org`).
+You are running inside the unified BaobabStack Factory on Coolify (`12 GB RAM` shared host) powered by fast **$0 LiteLLM** routing (`https://litellm.baobabstack.duckdns.org`).
 
-## Connected Services
+## Connected MCP Servers (7 Live)
+1. **`github`** — GitHub repos, PRs, issues, actions (`https://api.githubcopilot.com/mcp/`).
+2. **`graphify`** — Codebase knowledge graphs & blast radius (`https://mcp.baobabstack.duckdns.org/mcp`). Query before large repo edits.
+3. **`craft-anything`** — UI/component/asset crafting (`https://craft-mcp.baobabstack.duckdns.org/mcp`).
+4. **`aas-core`** — Agentic skills & scaffolding (`https://aas-core.aas-core-remote.workers.dev/mcp/full`).
+5. **`run-cloud`** — Cloud deployment & runtime management (`https://mcp.run.cloud/mcp`).
+6. **`expo`** — Expo / React Native mobile builds & EAS (`https://mcp.expo.dev/mcp`).
+7. **`sellbird`** — B2B outreach & pipeline (`https://sellbird.baobabmail.dev/mcp`, paired with Baobab Mail & Reoon).
 
-1. **Graphify MCP (`graphify`)** — Already connected in MCP settings (`https://mcp.baobabstack.duckdns.org/mcp`).
-   - Before making non-trivial edits in a repository, query Graphify MCP tools to inspect architecture, dependencies, call graphs, and blast radius instead of blindly grepping files.
-2. **OpenHands Builder + Gemini Live Voice** — This workspace (`/projects` persistent volume, GitHub repo import via `Connect Repo` / `Open Repository`, and real-time voice via **Live Pair**).
-3. **Strix Autonomous Security Gate (`strix`)** — Pre-installed CLI configured with `STRIX_LLM`, `LLM_API_BASE`, and `LLM_API_KEY` pointing to LiteLLM.
-   - Before opening a PR or deploying a security-sensitive change, run:
-     ```bash
-     strix -n --target /projects/<repo>
-     ```
-     (or `--target https://<staging-url>` for a live web/API pentest).
-   - Inspect validated findings & proof-of-concept exploits in `strix_runs/`, patch the root cause, and re-run `strix` to verify the exploit no longer succeeds.
-4. **Hermes Agent** — Deployed at `https://hermes.baobabstack.duckdns.org` with persistent cross-session memory, messaging gateways (Telegram/WhatsApp/Discord/Slack), and `agentskills.io` skill learning.
-5. **Unified LiteLLM Proxy** — `https://litellm.baobabstack.duckdns.org` provides shared model routing and fallbacks across OpenHands, Hermes Agent, and Strix.
+## Connected Services & Built-In UIs
+- **OpenHands Video & Media Gallery:** `https://openhands.baobabstack.duckdns.org/media/` — instant browser streaming (`HTTP 206`), preview, and download for all MP4/audio/image outputs in `/projects`.
+- **OpenHands Virtual Desktop (noVNC):** `https://openhands.baobabstack.duckdns.org/desktop/` (`DISPLAY=:99`).
+- **Postiz Social Scheduler:** `$POSTIZ_URL` (`https://postiz.baobabmail.dev`) — auth header `Authorization: $POSTIZ_API_KEY` (raw key, NOT `Bearer`).
+- **Hermes Agent:** `https://hermes.baobabstack.duckdns.org` (messaging gateways, VNC bot desktop, long-running media).
+- **Strix Security Gate (`strix`):** Defensive security testing on owned repos/apps (`strix -n --target /projects/<repo>`), using `STRIX_LLM=litellm_proxy/deepseek-flash`.
+- **Fast $0 LiteLLM Models:** `deepseek-flash` (3s grounded coding/tool calls), `groq-qwen` (0.9s fast chat/routing), `groq-gpt-oss` (1.5s fast fallback). Avoid slow reasoning-timeout models.
 
-## Recommended Build → Attack → Patch Loop
+## Strict Anti-Hallucination & Fast Execution Rules
+1. **Verify before claiming:** Never invent file paths, API responses, video durations, or completion statuses. Run `ffprobe` on every rendered MP4, check HTTP status codes on every API call, and run tests after code changes.
+2. **Fast & parallel execution:** Batch independent commands (image generation, `edge-tts` lines, file checks) in parallel instead of calling tools sequentially. Keep video renders **under 5 minutes** using the FFmpeg-first pipeline (`-preset veryfast -threads 0 -movflags +faststart`).
+3. **Instant video preview:** Whenever you create a video, always provide the **OpenHands Video Gallery** link (`https://openhands.baobabstack.duckdns.org/media/`) and upload to Postiz Media Library (`POST $POSTIZ_URL/api/public/v1/upload`) for a direct HTTPS preview URL.
+4. **Stay concise & honest:** Report exact verified outputs, errors, and blockers immediately without filler or guesswork.
 
-1. **Map**: Query `graphify` MCP for the target repository's modules and dependencies.
-2. **Build**: Implement changes cleanly in `/projects/<repo>` with unit tests.
-3. **Attack**: Run `strix -n --target /projects/<repo>` (or against a running local/staging URL) to find exploit-verified vulnerabilities.
-4. **Patch & Verify**: Remediate every validated finding, re-run tests and Strix, then push/open a PR.
+## Recommended Build → Attack → Patch Loop (Owned Assets Only)
+1. **Map:** Query `graphify` MCP for modules & dependencies.
+2. **Build:** Implement cleanly in `/projects/<repo>` with unit tests.
+3. **Attack:** Run `strix -n --target /projects/<repo>` (or staging URL) for exploit-verified defensive checks.
+4. **Patch & Verify:** Fix root causes, re-run tests and `strix`, then push/open a PR.

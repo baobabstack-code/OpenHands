@@ -21,7 +21,8 @@ function parseArgs(argv) {
     width: 1024,
     height: 1024,
     provider: "auto",
-    model: "stabilityai/stable-diffusion-3-medium-diffusers",
+    model: "black-forest-labs/FLUX.1-schnell",
+    timeout: 25000,
   };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
@@ -31,9 +32,10 @@ function parseArgs(argv) {
     else if (flag === "--height" || flag === "-h") args.height = Number(argv[++i]) || 1024;
     else if (flag === "--provider") args.provider = (argv[++i] || "auto").toLowerCase();
     else if (flag === "--model" || flag === "-m") args.model = argv[++i] || args.model;
+    else if (flag === "--timeout") args.timeout = Math.max(1000, Number(argv[++i]) || 25000);
     else if (flag === "--help") {
       console.log(
-        "Usage: generate-media --prompt <text> --out <file.jpg> [--width 1024] [--height 1024] [--provider auto|hf|pollinations] [--model <hf-model>]",
+        "Usage: generate-media --prompt <text> --out <file.jpg> [--width 1024] [--height 1024] [--provider auto|hf|pollinations] [--model <hf-model>] [--timeout <ms>]",
       );
       process.exit(0);
     }
@@ -59,6 +61,7 @@ async function generateViaHuggingFace(args) {
       inputs: args.prompt,
       parameters: { width: args.width, height: args.height },
     }),
+    signal: AbortSignal.timeout(args.timeout),
   });
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
@@ -72,7 +75,10 @@ async function generateViaHuggingFace(args) {
 async function generateViaPollinations(args) {
   const encoded = encodeURIComponent(args.prompt);
   const url = `https://image.pollinations.ai/prompt/${encoded}?width=${args.width}&height=${args.height}&nologo=true`;
-  const resp = await fetch(url, { redirect: "follow" });
+  const resp = await fetch(url, {
+    redirect: "follow",
+    signal: AbortSignal.timeout(args.timeout),
+  });
   if (!resp.ok) {
     throw new Error(`Pollinations HTTP ${resp.status}`);
   }

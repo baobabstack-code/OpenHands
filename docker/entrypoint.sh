@@ -610,6 +610,18 @@ trap 'exit 0' SIGINT SIGTERM
 # <<< docker-exit-status
 
 # ── 1. Start Agent Server ────────────────────────────────────────────────────
+# Sync image-bundled factory skills into ~/.openhands/skills on every boot so
+# a persistent volume mounted at /home/openhands/.openhands never hides them.
+if [ -d /opt/agent-canvas/bundled-skills ]; then
+  mkdir -p /home/openhands/.openhands/skills
+  for _skill_dir in /opt/agent-canvas/bundled-skills/*; do
+    [ -d "$_skill_dir" ] || continue
+    _skill_name="$(basename "$_skill_dir")"
+    rm -rf "/home/openhands/.openhands/skills/$_skill_name"
+    cp -a "$_skill_dir" "/home/openhands/.openhands/skills/$_skill_name"
+  done
+fi
+
 if [ "${OPENHANDS_DESKTOP:-false}" = "true" ] && command -v Xvnc >/dev/null 2>&1 && command -v websockify >/dev/null 2>&1; then
   export DISPLAY=":99"
 fi
@@ -759,6 +771,15 @@ if [ "${OPENHANDS_DESKTOP:-false}" = "true" ] && command -v Xvnc >/dev/null 2>&1
   DESKTOP_ROUTE_ARGS=(--route "/desktop=http://127.0.0.1:6081")
 fi
 
+# ── 3c. Video & Media Gallery (HTTP 206 streaming for /projects) ──────────────
+MEDIA_ROUTE_ARGS=()
+if [ -f /opt/agent-canvas/media-gallery.mjs ]; then
+  log "Starting video/media gallery on port 6082 (mounted at /media)..."
+  SESSION_API_KEY="$EFFECTIVE_SESSION_KEY" MEDIA_GALLERY_PORT=6082 node /opt/agent-canvas/media-gallery.mjs &
+  PIDS+=($!)
+  MEDIA_ROUTE_ARGS=(--route "/media=http://127.0.0.1:6082")
+fi
+
 # ── 4. Start static server (frontend + proxy) ────────────────────────────────
 log "Starting frontend + proxy on port $PORT..."
 
@@ -812,6 +833,7 @@ SESSION_API_KEY="$EFFECTIVE_SESSION_KEY" node /opt/agent-canvas/static-server.mj
   --route "/redoc=http://127.0.0.1:${AGENT_SERVER_PORT}" \
   --route "/openapi.json=http://127.0.0.1:${AGENT_SERVER_PORT}" \
   "${DESKTOP_ROUTE_ARGS[@]}" \
+  "${MEDIA_ROUTE_ARGS[@]}" \
   --route "$VSCODE_ROUTE" \
   --vscode-base-path "$VSCODE_BASE_PATH" \
   --no-referrer-prefix "$VSCODE_BASE_PATH" &

@@ -1,11 +1,22 @@
 ---
 name: video-studio
-description: Create, clone, edit, caption, convert, and verify videos using generate-media (AI visuals), Hypit (word-anchored SVML for short-form social, UGC ads & viral video clones), HyperFrames (HTML/CSS/JS demos), and ffmpeg-skill (post-production & frame verification).
+description: Create, edit, caption, verify, and preview videos in under 5 minutes using the FFmpeg-first fast pipeline (edge-tts + parallel generate-media/fetch-broll + single-pass FFmpeg), with optional Hypit/HyperFrames/Remotion and Postiz publishing.
 ---
 
-# Video & Launch Studio (`generate-media` + `hypit` + `hyperframes` + `ffmpeg-skill`)
+# Video & Launch Studio (<5-Minute Fast Render SLA)
 
-You have **AI image generation (`generate-media`)**, **Hypit (`hypit`)**, **HyperFrames (`hyperframes`)**, and **`ffmpeg-skill`** (plus `ffmpeg` / `ffprobe` and `$HF_TOKEN`) pre-installed in this container.
+You have **AI image generation (`generate-media`)**, **Edge-TTS (`edge-tts`)**, **stock B-roll (`fetch-broll`)**, **`ffmpeg` / `ffprobe`**, **`ffmpeg-skill`**, **`hypit`**, **`hyperframes`**, and **`remotion`** pre-installed in this container.
+
+## Fast Render SLA (<5 Minutes Total — MANDATORY DEFAULT)
+
+Every 30–60 second video MUST finish end-to-end in **under 5 minutes** (target: 60–150 seconds total):
+
+1. **Default to the FFmpeg-first pipeline** for all Shorts, Reels, TikToks, explainers, and drama episodes:
+   - Generate voiceover + `.vtt`/`.srt` subtitles with `edge-tts` in parallel with visual generation.
+   - Generate **4–8 keyframes in parallel** (`generate-media --timeout 25000` or `fetch-broll`) in a single bash/node/python command instead of sequential calls.
+   - Assemble in **one single FFmpeg encode** using `-c:v libx264 -preset veryfast -threads 0 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart`.
+2. **Do NOT use Chromium/Remotion/HyperFrames frame-by-frame CPU rendering** for routine 30–60s vertical videos on this 12 GB VPS unless the user explicitly requests React/HTML motion graphics (software Chromium frame capture is 10–30x slower and can take hours).
+3. If using `remotion` when explicitly requested, always pass `--concurrency=2`.
 
 ## 0. Generate Voiceovers (`edge-tts`), Stock B-Roll (`fetch-broll`) & AI Images (`generate-media`)
 
@@ -13,55 +24,46 @@ You have **AI image generation (`generate-media`)**, **Hypit (`hypit`)**, **Hype
   ```bash
   edge-tts --voice en-US-AndrewNeural --text "Your hook and script here." --write-media /projects/voice.mp3 --write-subtitles /projects/voice.vtt
   ```
-  (List voices with `edge-tts --list-voices`.)
-- **Free Keyless Stock Video, Music & Photo B-Roll (`fetch-broll`)** *(works with ZERO API keys via Internet Archive `archive.org`, Wikimedia Commons & Pollinations.ai; also uses Pexels/Pixabay if keys are set)*:
+- **Free Keyless Stock Video, Music & Photo B-Roll (`fetch-broll`)**:
   ```bash
   fetch-broll --query "city night" --type video --out /projects/broll.mp4
   fetch-broll --query "electronic upbeat" --type audio --out /projects/music.mp3
   ```
-- **AI Images & Hero Visuals (`generate-media`)** *(uses `$HF_TOKEN` with automatic free Pollinations.ai fallback)*:
+- **AI Images & Hero Visuals (`generate-media`)** *(default `FLUX.1-schnell` via `$HF_TOKEN`, auto-fallback to free Pollinations.ai, 25s timeout guard)*:
   ```bash
-  generate-media --prompt "cinematic dark dashboard hero background, subtle amber glow" --out /projects/hero.jpg --width 1280 --height 720
+  generate-media --prompt "cinematic dark dashboard hero background, subtle amber glow" --out /projects/hero.jpg --width 1080 --height 1920 --timeout 25000
   ```
 
-## 1. Short-Form Social, UGC Ads & Viral Video Cloning (`hypit` / SVML)
+## 1. Mandatory Verification & Instant Video Preview
 
-Use `hypit` (`@hypit/hypit`) for spoken-word short-form marketing, TikTok/Reels/Shorts, UGC ads, podcast clips, and multi-variant campaigns:
+**Never claim a video is finished without verifying it first:**
 
-- Check CLI options: `hypit --help`
-- **Word-anchored `.svml` workflows**: anchor B-roll, pop-ups, ranking boards, SFX, and karaoke captions to spoken words instead of fixed timestamps so script edits auto-retime the entire video.
-- **Clone & spin variants**: inspect a reference clip's pacing/hooks, capture it as a reusable `.svml` workflow under `/projects/<campaign>`, then swap hooks, products, or personas to render multiple ad variants.
-- **VPS memory safety**: this Coolify server has 12 GB RAM shared with other services — always keep Chromium render concurrency low (2–4 workers) rather than spawning dozens of parallel browsers.
+1. Run `ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height -of json /projects/<name>/final.mp4` and confirm non-zero size, expected duration, video stream, and audio stream.
+2. Upload the verified MP4 to Postiz Media Library for an instant HTTPS preview URL:
+   ```bash
+   curl -sS -X POST "$POSTIZ_URL/api/public/v1/upload" \
+     -H "Authorization: $POSTIZ_API_KEY" \
+     -F "file=@/projects/<name>/final.mp4"
+   ```
+3. Always reply with **both**:
+   - The **OpenHands Video Gallery** link: `https://openhands.baobabstack.duckdns.org/media/`
+   - The **Postiz Media Library preview URL** returned by `/api/public/v1/upload` (if uploaded) and the exact file path + `ffprobe` duration/size.
 
-## 2. React Motion Graphics & YouTube Explainers (`remotion`)
+## 2. Optional Heavy Engines (`hypit` / `remotion` / `hyperframes`)
 
-Use `remotion` (`remotion@4.0.550` / `@remotion/cli@4.0.550`) for rich React/TypeScript motion graphics, animated charts, YouTube explainers, and reusable component templates:
+- **`hypit` (SVML)**: Word-anchored short-form workflows (`hypit --help`). Keep concurrency at 2 max.
+- **`remotion`**: React/TypeScript motion graphics (`remotion render ... --concurrency=2`).
+- **`hyperframes`**: Lightweight HTML/CSS/JS demos (`hyperframes --help`).
+- **`ffmpeg-skill`**: Single-pass trimming, captions, loudness normalization (`-14 LUFS`), and frame contact sheets (`ffmpeg-skill --help`).
 
-- Check CLI options: `remotion --help`
-- Always pass `--concurrency=2` when rendering (`remotion render ... --concurrency=2`) to stay memory-safe on the 12 GB VPS.
+## 3. Schedule & Publish via Postiz Public API v1
 
-## 3. Lightweight HTML/CSS Product Demos (`hyperframes`)
-
-Use `hyperframes` for zero-React HTML/CSS/JS animations and Apache-2.0 demos (`hyperframes --help`).
-
-## 3. Edit, Caption & Verify Videos (`ffmpeg-skill`)
-
-Use `ffmpeg-skill` (and `ffmpeg` / `ffprobe`) for post-production editing and quality verification:
-
-- Check available commands/tools: `ffmpeg-skill --help`
-- **Probe first**: inspect duration, resolution, audio tracks, and codecs with `ffprobe` or `ffmpeg-skill` before editing.
-- **Edit in a single encode**: trim, cut silences, burn captions, mix audio, or convert 16:9 demos into 9:16 vertical shorts.
-- **Verify last**: extract key frames / contact sheet and inspect audio levels and duration to confirm the final MP4 is clean and artifact-free.
-
-## 4. Schedule & Publish to Facebook, YouTube & TikTok (`Postiz`)
-
-- **Postiz** is deployed at `$POSTIZ_URL` (`https://postiz.baobabstack.duckdns.org`).
-- Once `$POSTIZ_API_KEY` is configured, upload finished MP4s and schedule/draft posts across Facebook, YouTube, and TikTok via the Postiz Public API (`$POSTIZ_URL/api/public/v1/...`).
-
-## Combined End-to-End Distribution Pipeline
-
-1. Write hooks/scripts using your bundled `copywriting` / `boring-marketing-creative` skills.
-2. Generate narration + `.vtt` word timings with `edge-tts`.
-3. Pull HD stock B-roll (`fetch-broll`) and/or AI visuals (`generate-media`).
-4. Assemble word-synced 9:16 social/UGC variants in `hypit` (SVML) or 16:9 demos in `hyperframes`.
-5. Polish and verify frames with `ffmpeg-skill`, then queue for Facebook, YouTube, and TikTok in Postiz.
+- **URL:** `$POSTIZ_URL` (default `https://postiz.baobabmail.dev`)
+- **Auth header:** `Authorization: $POSTIZ_API_KEY` *(raw API key, **NOT** `Bearer ...`)*
+- **List channels:** `GET $POSTIZ_URL/api/public/v1/integrations`
+- **Upload MP4:** `POST $POSTIZ_URL/api/public/v1/upload` (`multipart/form-data`, field `file`) → returns `{ "id": "...", "path": "..." }`
+- **Create / schedule post:** `POST $POSTIZ_URL/api/public/v1/posts` MUST include top-level `"type"` (`"now" | "schedule" | "draft"`), `"date"` (ISO-8601 UTC), `"shortLink": false`, `"tags": []`, `"value": [{ "content": "...", "image": [{ "id": "...", "path": "..." }] }]`, and `"settings"` with `"__type"`:
+  - **YouTube:** `{"__type":"youtube","title":"...","type":"public","selfDeclaredMadeForKids":"no"}`
+  - **TikTok:** `{"__type":"tiktok","title":"...","privacy_level":"PUBLIC_TO_EVERYONE","duet":true,"stitch":true,"comment":true,"autoAddMusic":"no","brand_content_toggle":false,"brand_organic_toggle":false,"content_posting_method":"DIRECT_POST"}`
+  - **Facebook:** `{"__type":"facebook","post_type":"post","title":"..."}`
+  - **Instagram:** `{"__type":"instagram","post_type":"post"}`

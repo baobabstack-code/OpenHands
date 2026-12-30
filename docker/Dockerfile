@@ -151,6 +151,7 @@ COPY --from=frontend-build /build/build /opt/agent-canvas/frontend
 COPY scripts/static-server.mjs /opt/agent-canvas/static-server.mjs
 COPY scripts/gemini-live-proxy.mjs /opt/agent-canvas/gemini-live-proxy.mjs
 COPY scripts/desktop-proxy.mjs /opt/agent-canvas/desktop-proxy.mjs
+COPY scripts/media-gallery.mjs /opt/agent-canvas/media-gallery.mjs
 COPY scripts/bind-host.mjs /opt/agent-canvas/bind-host.mjs
 COPY scripts/proxy-utils.mjs /opt/agent-canvas/proxy-utils.mjs
 # static-server.mjs mounts the MARS web bridge, which pulls in these modules.
@@ -229,6 +230,19 @@ RUN mkdir -p /home/openhands/.openhands/agent-canvas/conversations \
 COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /home/openhands/.openhands/skills/autonomous-factory/SKILL.md
 COPY --chown=openhands:openhands tools/video-studio/SKILL.md /home/openhands/.openhands/skills/video-studio/SKILL.md
 COPY --chown=openhands:openhands tools/aas-skills/ /home/openhands/.openhands/skills/
+
+# Also stage every factory skill outside the /home/openhands/.openhands volume
+# so entrypoint.sh syncs them on boot even when a persistent volume is mounted.
+COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /opt/agent-canvas/bundled-skills/autonomous-factory/SKILL.md
+COPY --chown=openhands:openhands tools/video-studio/SKILL.md /opt/agent-canvas/bundled-skills/video-studio/SKILL.md
+COPY --chown=openhands:openhands tools/video-studio/archify/ /opt/agent-canvas/bundled-skills/archify/
+COPY --chown=openhands:openhands tools/video-studio/ghost-editor/ /opt/agent-canvas/bundled-skills/ghost-editor/
+COPY --chown=openhands:openhands tools/video-studio/openmontage/ /opt/agent-canvas/bundled-skills/openmontage/
+COPY --chown=openhands:openhands tools/video-studio/stickman-video-director/ /opt/agent-canvas/bundled-skills/stickman-video-director/
+COPY --chown=openhands:openhands tools/video-studio/viral-drama-studio/ /opt/agent-canvas/bundled-skills/viral-drama-studio/
+COPY --chown=openhands:openhands tools/mobile-factory/expo-mobile-factory/ /opt/agent-canvas/bundled-skills/expo-mobile-factory/
+COPY --chown=openhands:openhands tools/mobile-factory/expo-official/ /opt/agent-canvas/bundled-skills/
+COPY --chown=openhands:openhands tools/aas-skills/ /opt/agent-canvas/bundled-skills/
 
 USER openhands
 
