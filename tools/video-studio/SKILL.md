@@ -24,6 +24,14 @@ Every 30–60 second video MUST finish end-to-end in **under 5 minutes** (target
   ```bash
   edge-tts --voice en-US-AndrewNeural --text "Your hook and script here." --write-media /projects/voice.mp3 --write-subtitles /projects/voice.vtt
   ```
+- **African Languages, Shona + English Code-Switching & Voice Cloning (`$AFRICA_TTS_URL`, default `https://tts.baobabmail.dev`)** _(92 African languages + English, CPU-fast, $0, supports `sna` Shona, `zul` Zulu, `ven` Venda, `nya` Cinyanja, `swh` Swahili, `eng` English; optional 3–10s `voice_wav_base64` cloning via `/v1/tts`)_:
+  ```bash
+  curl -sS -X POST "$AFRICA_TTS_URL/v1/audio/speech" \
+    -H "Authorization: Bearer $AFRICA_TTS_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{"input":"Mhoro! Welcome to Baobab Stack.","voice":"sna","response_format":"wav"}' \
+    -o /projects/voice.wav
+  ```
 - **Free Keyless Stock Video, Music & Photo B-Roll (`fetch-broll`)**:
   ```bash
   fetch-broll --query "city night" --type video --out /projects/broll.mp4
