@@ -29,7 +29,7 @@ Every 30–60 second video MUST finish end-to-end in **under 5 minutes** (target
   fetch-broll --query "city night" --type video --out /projects/broll.mp4
   fetch-broll --query "electronic upbeat" --type audio --out /projects/music.mp3
   ```
-- **AI Images & Hero Visuals (`generate-media`)** *(default `FLUX.1-schnell` via `$HF_TOKEN`, auto-fallback to free Pollinations.ai, 25s timeout guard)*:
+- **AI Images & Hero Visuals (`generate-media`)** _(default `FLUX.1-schnell` via `$HF_TOKEN`, auto-fallback to free Pollinations.ai, 25s timeout guard)_:
   ```bash
   generate-media --prompt "cinematic dark dashboard hero background, subtle amber glow" --out /projects/hero.jpg --width 1080 --height 1920 --timeout 25000
   ```
@@ -49,8 +49,10 @@ Every 30–60 second video MUST finish end-to-end in **under 5 minutes** (target
    - The **OpenHands Video Gallery** link: `https://openhands.baobabstack.duckdns.org/media/`
    - The **Postiz Media Library preview URL** returned by `/api/public/v1/upload` (if uploaded) and the exact file path + `ffprobe` duration/size.
 
-## 2. Optional Heavy Engines (`hypit` / `remotion` / `hyperframes`)
+## 2. Specialized Fast Engines (`directing-stickman-videos` / `playwright-browser-qa`) & Optional Heavy Engines
 
+- **`directing-stickman-videos` (Autopilot 2D Stickman & Whiteboard Engine):** Full runtime installed at `/home/openhands/.openhands/skills/directing-stickman-videos` (`node scripts/autopilot.mjs doctor`). Pure-code styles (**B3 / B7 / B9**) use `@napi-rs/canvas` + `sharp` + FFmpeg + `edge-tts` with zero paid APIs and zero Chromium.
+- **`playwright-browser-qa` (Live App Demo Recording):** Use `playwright-core` with `/usr/bin/chromium` (`recordVideo`) to record real browser walkthroughs, then transcode `.webm` → `.mp4` with FFmpeg (`-preset veryfast -movflags +faststart`) and verify with `ffprobe`.
 - **`hypit` (SVML)**: Word-anchored short-form workflows (`hypit --help`). Keep concurrency at 2 max.
 - **`remotion`**: React/TypeScript motion graphics (`remotion render ... --concurrency=2`).
 - **`hyperframes`**: Lightweight HTML/CSS/JS demos (`hyperframes --help`).
@@ -59,7 +61,7 @@ Every 30–60 second video MUST finish end-to-end in **under 5 minutes** (target
 ## 3. Schedule & Publish via Postiz Public API v1
 
 - **URL:** `$POSTIZ_URL` (default `https://postiz.baobabmail.dev`)
-- **Auth header:** `Authorization: $POSTIZ_API_KEY` *(raw API key, **NOT** `Bearer ...`)*
+- **Auth header:** `Authorization: $POSTIZ_API_KEY` _(raw API key, **NOT** `Bearer ...`)_
 - **List channels:** `GET $POSTIZ_URL/api/public/v1/integrations`
 - **Upload MP4:** `POST $POSTIZ_URL/api/public/v1/upload` (`multipart/form-data`, field `file`) → returns `{ "id": "...", "path": "..." }`
 - **Create / schedule post:** `POST $POSTIZ_URL/api/public/v1/posts` MUST include top-level `"type"` (`"now" | "schedule" | "draft"`), `"date"` (ISO-8601 UTC), `"shortLink": false`, `"tags": []`, `"value": [{ "content": "...", "image": [{ "id": "...", "path": "..." }] }]`, and `"settings"` with `"__type"`:

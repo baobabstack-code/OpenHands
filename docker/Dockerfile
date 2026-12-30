@@ -211,6 +211,13 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix && \
     rm -rf /var/lib/apt/lists/*
 
+# Install Playwright core + MCP server (pinned >=7-day-old releases from 2026-12-17),
+# reusing system /usr/bin/chromium so no duplicate browser binaries are downloaded.
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
+RUN npm install -g playwright-core@1.66.1 @playwright/mcp@0.0.88 && \
+    playwright-mcp --help >/dev/null
+
 COPY --chmod=0755 scripts/generate-media.mjs /usr/local/bin/generate-media
 COPY --chmod=0755 scripts/fetch-broll.mjs /usr/local/bin/fetch-broll
 
@@ -223,7 +230,7 @@ RUN mkdir -p /home/openhands/.openhands/agent-canvas/conversations \
              /home/openhands/.openhands/automation \
              /home/openhands/.openhands/skills/autonomous-factory \
              /home/openhands/.openhands/skills/video-studio \
-             /projects && \
+             /projects/.playwright-artifacts && \
     chmod 755 /home/openhands && \
     chown -R openhands:openhands /home/openhands/.openhands /projects
 
@@ -235,14 +242,40 @@ COPY --chown=openhands:openhands tools/aas-skills/ /home/openhands/.openhands/sk
 # so entrypoint.sh syncs them on boot even when a persistent volume is mounted.
 COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /opt/agent-canvas/bundled-skills/autonomous-factory/SKILL.md
 COPY --chown=openhands:openhands tools/video-studio/SKILL.md /opt/agent-canvas/bundled-skills/video-studio/SKILL.md
-COPY --chown=openhands:openhands tools/video-studio/archify/ /opt/agent-canvas/bundled-skills/archify/
+COPY --chown=openhands:openhands tools/video-studio/archify/ /opt/agent-canvas/bundled-skills/archify-pr/
 COPY --chown=openhands:openhands tools/video-studio/ghost-editor/ /opt/agent-canvas/bundled-skills/ghost-editor/
 COPY --chown=openhands:openhands tools/video-studio/openmontage/ /opt/agent-canvas/bundled-skills/openmontage/
-COPY --chown=openhands:openhands tools/video-studio/stickman-video-director/ /opt/agent-canvas/bundled-skills/stickman-video-director/
 COPY --chown=openhands:openhands tools/video-studio/viral-drama-studio/ /opt/agent-canvas/bundled-skills/viral-drama-studio/
+COPY --chown=openhands:openhands tools/playwright-browser-qa/ /opt/agent-canvas/bundled-skills/playwright-browser-qa/
 COPY --chown=openhands:openhands tools/mobile-factory/expo-mobile-factory/ /opt/agent-canvas/bundled-skills/expo-mobile-factory/
 COPY --chown=openhands:openhands tools/mobile-factory/expo-official/ /opt/agent-canvas/bundled-skills/
 COPY --chown=openhands:openhands tools/aas-skills/ /opt/agent-canvas/bundled-skills/
+
+# Fetch full directing-stickman-videos Autopilot engine via shallow sparse checkout
+# (keeps OpenHands git lightweight while bundling scripts, references, fonts, core B1/B2/B3/B7/B9 assets, and canvas/sharp runtime).
+RUN git clone --depth=1 --filter=blob:none --sparse https://github.com/baobabstack-code/stickman-video-director.git /tmp/stickman-repo && \
+    cd /tmp/stickman-repo && \
+    git sparse-checkout set --no-cone \
+      /skills/directing-stickman-videos/SKILL.md \
+      /skills/directing-stickman-videos/package.json \
+      /skills/directing-stickman-videos/package-lock.json \
+      /skills/directing-stickman-videos/scripts/ \
+      /skills/directing-stickman-videos/references/ \
+      /skills/directing-stickman-videos/assets/fonts/ \
+      /skills/directing-stickman-videos/assets/style-previews/ \
+      /skills/directing-stickman-videos/assets/thumbnail-templates/ \
+      /skills/directing-stickman-videos/assets/b1/ \
+      /skills/directing-stickman-videos/assets/b2/ \
+      /skills/directing-stickman-videos/assets/b3/ \
+      /skills/directing-stickman-videos/assets/b7/ \
+      /skills/directing-stickman-videos/assets/b9/ && \
+    mkdir -p /opt/agent-canvas/bundled-skills/directing-stickman-videos && \
+    cp -a /tmp/stickman-repo/skills/directing-stickman-videos/. /opt/agent-canvas/bundled-skills/directing-stickman-videos/ && \
+    rm -rf /tmp/stickman-repo && \
+    cd /opt/agent-canvas/bundled-skills/directing-stickman-videos && \
+    npm ci --omit=dev --no-audit --no-fund && \
+    node scripts/autopilot.mjs doctor && \
+    chown -R openhands:openhands /opt/agent-canvas/bundled-skills/directing-stickman-videos
 
 USER openhands
 

@@ -70,4 +70,49 @@ describe("Docker runtime package metadata", () => {
       dockerfile.indexOf('uv pip install --system "openhands-automation'),
     );
   });
+
+  it("installs pinned Playwright packages reusing system Chromium", () => {
+    const dockerfile = readDockerfile();
+
+    expect(dockerfile).toContain("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1");
+    expect(dockerfile).toContain(
+      "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium",
+    );
+    expect(dockerfile).toMatch(
+      /npm install -g playwright-core@\d+\.\d+\.\d+ @playwright\/mcp@\d+\.\d+\.\d+/,
+    );
+  });
+
+  it("stages directing-stickman-videos, playwright-browser-qa, and archify-pr with matching frontmatter names", () => {
+    const dockerfile = readDockerfile();
+
+    expect(dockerfile).toContain(
+      "/opt/agent-canvas/bundled-skills/directing-stickman-videos",
+    );
+    expect(dockerfile).toContain(
+      "/opt/agent-canvas/bundled-skills/playwright-browser-qa/",
+    );
+    expect(dockerfile).toContain(
+      "/opt/agent-canvas/bundled-skills/archify-pr/",
+    );
+    expect(dockerfile).not.toContain(
+      "/opt/agent-canvas/bundled-skills/stickman-video-director/",
+    );
+
+    const stagedLocalSkills = [
+      {
+        dir: "tools/playwright-browser-qa/SKILL.md",
+        expectedName: "playwright-browser-qa",
+      },
+      {
+        dir: "tools/video-studio/archify/SKILL.md",
+        expectedName: "archify-pr",
+      },
+    ];
+    for (const { dir, expectedName } of stagedLocalSkills) {
+      const content = readFileSync(path.join(repoRoot, dir), "utf-8");
+      const nameMatch = content.match(/^---\r?\n[\s\S]*?^name:\s*(\S+)\s*$/m);
+      expect(nameMatch?.[1]).toBe(expectedName);
+    }
+  });
 });

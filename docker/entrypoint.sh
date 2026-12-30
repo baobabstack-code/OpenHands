@@ -614,13 +614,26 @@ trap 'exit 0' SIGINT SIGTERM
 # a persistent volume mounted at /home/openhands/.openhands never hides them.
 if [ -d /opt/agent-canvas/bundled-skills ]; then
   mkdir -p /home/openhands/.openhands/skills
+  rm -rf /home/openhands/.openhands/skills/stickman-video-director /home/openhands/.openhands/skills/archify
   for _skill_dir in /opt/agent-canvas/bundled-skills/*; do
     [ -d "$_skill_dir" ] || continue
     _skill_name="$(basename "$_skill_dir")"
-    rm -rf "/home/openhands/.openhands/skills/$_skill_name"
-    cp -a "$_skill_dir" "/home/openhands/.openhands/skills/$_skill_name"
+    _skill_dst="/home/openhands/.openhands/skills/$_skill_name"
+    rm -rf "$_skill_dst"
+    if [ -d "$_skill_dir/node_modules" ]; then
+      mkdir -p "$_skill_dst"
+      for _entry in "$_skill_dir"/* "$_skill_dir"/.[!.]* "$_skill_dir"/..?*; do
+        [ -e "$_entry" ] || [ -L "$_entry" ] || continue
+        [ "$(basename "$_entry")" = "node_modules" ] && continue
+        cp -a "$_entry" "$_skill_dst/"
+      done
+      ln -s "$_skill_dir/node_modules" "$_skill_dst/node_modules"
+    else
+      cp -a "$_skill_dir" "$_skill_dst"
+    fi
   done
 fi
+mkdir -p /projects/.playwright-artifacts 2>/dev/null || true
 
 if [ "${OPENHANDS_DESKTOP:-false}" = "true" ] && command -v Xvnc >/dev/null 2>&1 && command -v websockify >/dev/null 2>&1; then
   export DISPLAY=":99"
