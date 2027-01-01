@@ -277,6 +277,16 @@ RUN git clone --depth=1 --filter=blob:none --sparse https://github.com/baobabsta
     node scripts/autopilot.mjs doctor && \
     chown -R openhands:openhands /opt/agent-canvas/bundled-skills/directing-stickman-videos
 
+# Fetch explainer-video (133 Three.js & Canvas explainer styles + MCP server), reusing system /usr/bin/chromium.
+RUN git clone --depth=1 https://github.com/baobabstack-code/explainer-video.git /opt/agent-canvas/explainer-video && \
+    cd /opt/agent-canvas/explainer-video && \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --omit=dev --no-audit --no-fund && \
+    node core/cli.mjs --help >/dev/null && \
+    mkdir -p /opt/agent-canvas/bundled-skills/explainer-video /home/openhands/.cache/doorlessai && \
+    cp -a /opt/agent-canvas/explainer-video/skills/explainer-video/. /opt/agent-canvas/bundled-skills/explainer-video/ && \
+    ln -s /opt/agent-canvas/explainer-video /home/openhands/.cache/doorlessai/explainer-video && \
+    chown -R openhands:openhands /opt/agent-canvas/explainer-video /opt/agent-canvas/bundled-skills/explainer-video /home/openhands/.cache/doorlessai
+
 USER openhands
 
 # Persistence volumes:

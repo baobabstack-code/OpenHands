@@ -60,6 +60,7 @@ Every 30–60 second video MUST finish end-to-end in **under 5 minutes** (target
 ## 2. Specialized Fast Engines (`directing-stickman-videos` / `playwright-browser-qa`) & Optional Heavy Engines
 
 - **`directing-stickman-videos` (Autopilot 2D Stickman & Whiteboard Engine):** Full runtime installed at `/home/openhands/.openhands/skills/directing-stickman-videos` (`node scripts/autopilot.mjs doctor`). Pure-code styles (**B3 / B7 / B9**) use `@napi-rs/canvas` + `sharp` + FFmpeg + `edge-tts` with zero paid APIs and zero Chromium.
+- **`explainer-video` (133 Three.js & Canvas YouTube 3D/Animation Styles):** Engine installed at `/opt/agent-canvas/explainer-video` (also linked at `$HOME/.cache/doorlessai/explainer-video`, reusing `/usr/bin/chromium` + `edge-tts` + `$AFRICA_TTS_URL`). Run `readcheck.mjs --aspect both` then `build-film.mjs` for Vox/Kurzgesagt/3Blue1Brown/developer launch explainers and thumbnails at `$0` AI video cost.
 - **`playwright-browser-qa` (Live App Demo Recording):** Use `playwright-core` with `/usr/bin/chromium` (`recordVideo`) to record real browser walkthroughs, then transcode `.webm` → `.mp4` with FFmpeg (`-preset veryfast -movflags +faststart`) and verify with `ffprobe`.
 - **`hypit` (SVML)**: Word-anchored short-form workflows (`hypit --help`). Keep concurrency at 2 max.
 - **`remotion`**: React/TypeScript motion graphics (`remotion render ... --concurrency=2`).

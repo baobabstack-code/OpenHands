@@ -90,6 +90,9 @@ describe("Docker runtime package metadata", () => {
       "/opt/agent-canvas/bundled-skills/directing-stickman-videos",
     );
     expect(dockerfile).toContain(
+      "/opt/agent-canvas/bundled-skills/explainer-video",
+    );
+    expect(dockerfile).toContain(
       "/opt/agent-canvas/bundled-skills/playwright-browser-qa/",
     );
     expect(dockerfile).toContain(
