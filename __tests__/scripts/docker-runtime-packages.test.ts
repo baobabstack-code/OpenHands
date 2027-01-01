@@ -92,6 +92,7 @@ describe("Docker runtime package metadata", () => {
     expect(dockerfile).toContain(
       "/opt/agent-canvas/bundled-skills/explainer-video",
     );
+    expect(dockerfile).toContain("baobabstack-code/linkedin-skills.git");
     expect(dockerfile).toContain(
       "/opt/agent-canvas/bundled-skills/playwright-browser-qa/",
     );

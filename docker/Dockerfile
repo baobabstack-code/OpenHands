@@ -287,6 +287,12 @@ RUN git clone --depth=1 https://github.com/baobabstack-code/explainer-video.git 
     ln -s /opt/agent-canvas/explainer-video /home/openhands/.cache/doorlessai/explainer-video && \
     chown -R openhands:openhands /opt/agent-canvas/explainer-video /opt/agent-canvas/bundled-skills/explainer-video /home/openhands/.cache/doorlessai
 
+# Fetch 12 LinkedIn marketing skills (pure markdown, zero runtime deps).
+RUN git clone --depth=1 https://github.com/baobabstack-code/linkedin-skills.git /tmp/linkedin-skills && \
+    cp -a /tmp/linkedin-skills/skills/. /opt/agent-canvas/bundled-skills/ && \
+    rm -rf /tmp/linkedin-skills && \
+    chown -R openhands:openhands /opt/agent-canvas/bundled-skills/linkedin-*
+
 USER openhands
 
 # Persistence volumes:
