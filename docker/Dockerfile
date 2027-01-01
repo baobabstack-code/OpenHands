@@ -197,11 +197,9 @@ RUN uv pip install --system --no-deps "git+https://github.com/baobabstack-code/s
     || pip install --no-cache-dir --no-deps "git+https://github.com/baobabstack-code/strix.git" \
     || true
 
-# Install FFmpeg + HyperFrames + ffmpeg-skill + Hypit + Remotion + edge-tts (pinned >=7-day-old releases) so
-# OpenHands can generate voiceovers, fetch keyless stock B-roll, render React/HTML/SVML videos, and edit/verify MP4s.
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && \
-    npm install -g hyperframes@0.10.57 ffmpeg-skill@4.40.43 @hypit/hypit@0.3.8 remotion@4.0.550 @remotion/cli@4.0.550 && \
-    (uv pip install --system edge-tts==7.4.2 2>/dev/null || pip install --no-cache-dir edge-tts==7.4.2)
+# Install lightweight FFmpeg only (for Playwright E2E .webm -> .mp4 QA recordings).
+# Heavy video/media rendering engines live in the Baobab project, not OpenHands.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 
 # Optional virtual desktop (TigerVNC + Xfce + noVNC + Chromium).
 # Nothing starts at boot unless OPENHANDS_DESKTOP=true is set at runtime.
@@ -218,9 +216,6 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
 RUN npm install -g playwright-core@1.66.1 @playwright/mcp@0.0.88 && \
     playwright-mcp --help >/dev/null
 
-COPY --chmod=0755 scripts/generate-media.mjs /usr/local/bin/generate-media
-COPY --chmod=0755 scripts/fetch-broll.mjs /usr/local/bin/fetch-broll
-
 # Pre-create persistence directories with correct ownership so the
 # openhands user can write to them even when Docker creates anonymous
 # volumes (which default to root).
@@ -229,69 +224,23 @@ RUN mkdir -p /home/openhands/.openhands/agent-canvas/conversations \
              /home/openhands/.openhands/agent-canvas/workspaces \
              /home/openhands/.openhands/automation \
              /home/openhands/.openhands/skills/autonomous-factory \
-             /home/openhands/.openhands/skills/video-studio \
              /projects/.playwright-artifacts && \
     chmod 755 /home/openhands && \
     chown -R openhands:openhands /home/openhands/.openhands /projects
 
 COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /home/openhands/.openhands/skills/autonomous-factory/SKILL.md
-COPY --chown=openhands:openhands tools/video-studio/SKILL.md /home/openhands/.openhands/skills/video-studio/SKILL.md
-COPY --chown=openhands:openhands tools/aas-skills/ /home/openhands/.openhands/skills/
 
-# Also stage every factory skill outside the /home/openhands/.openhands volume
+# Stage pure Software & Mobile Engineering skills outside the /home/openhands/.openhands volume
 # so entrypoint.sh syncs them on boot even when a persistent volume is mounted.
 COPY --chown=openhands:openhands tools/autonomous-factory/SKILL.md /opt/agent-canvas/bundled-skills/autonomous-factory/SKILL.md
-COPY --chown=openhands:openhands tools/video-studio/SKILL.md /opt/agent-canvas/bundled-skills/video-studio/SKILL.md
 COPY --chown=openhands:openhands tools/video-studio/archify/ /opt/agent-canvas/bundled-skills/archify-pr/
-COPY --chown=openhands:openhands tools/video-studio/ghost-editor/ /opt/agent-canvas/bundled-skills/ghost-editor/
-COPY --chown=openhands:openhands tools/video-studio/openmontage/ /opt/agent-canvas/bundled-skills/openmontage/
-COPY --chown=openhands:openhands tools/video-studio/viral-drama-studio/ /opt/agent-canvas/bundled-skills/viral-drama-studio/
 COPY --chown=openhands:openhands tools/playwright-browser-qa/ /opt/agent-canvas/bundled-skills/playwright-browser-qa/
 COPY --chown=openhands:openhands tools/mobile-factory/expo-mobile-factory/ /opt/agent-canvas/bundled-skills/expo-mobile-factory/
 COPY --chown=openhands:openhands tools/mobile-factory/expo-official/ /opt/agent-canvas/bundled-skills/
-COPY --chown=openhands:openhands tools/aas-skills/ /opt/agent-canvas/bundled-skills/
-
-# Fetch full directing-stickman-videos Autopilot engine via shallow sparse checkout
-# (keeps OpenHands git lightweight while bundling scripts, references, fonts, core B1/B2/B3/B7/B9 assets, and canvas/sharp runtime).
-RUN git clone --depth=1 --filter=blob:none --sparse https://github.com/baobabstack-code/stickman-video-director.git /tmp/stickman-repo && \
-    cd /tmp/stickman-repo && \
-    git sparse-checkout set --no-cone \
-      /skills/directing-stickman-videos/SKILL.md \
-      /skills/directing-stickman-videos/package.json \
-      /skills/directing-stickman-videos/package-lock.json \
-      /skills/directing-stickman-videos/scripts/ \
-      /skills/directing-stickman-videos/references/ \
-      /skills/directing-stickman-videos/assets/fonts/ \
-      /skills/directing-stickman-videos/assets/style-previews/ \
-      /skills/directing-stickman-videos/assets/thumbnail-templates/ \
-      /skills/directing-stickman-videos/assets/b1/ \
-      /skills/directing-stickman-videos/assets/b2/ \
-      /skills/directing-stickman-videos/assets/b3/ \
-      /skills/directing-stickman-videos/assets/b7/ \
-      /skills/directing-stickman-videos/assets/b9/ && \
-    mkdir -p /opt/agent-canvas/bundled-skills/directing-stickman-videos && \
-    cp -a /tmp/stickman-repo/skills/directing-stickman-videos/. /opt/agent-canvas/bundled-skills/directing-stickman-videos/ && \
-    rm -rf /tmp/stickman-repo && \
-    cd /opt/agent-canvas/bundled-skills/directing-stickman-videos && \
-    npm ci --omit=dev --no-audit --no-fund && \
-    node scripts/autopilot.mjs doctor && \
-    chown -R openhands:openhands /opt/agent-canvas/bundled-skills/directing-stickman-videos
-
-# Fetch explainer-video (133 Three.js & Canvas explainer styles + MCP server), reusing system /usr/bin/chromium.
-RUN git clone --depth=1 https://github.com/baobabstack-code/explainer-video.git /opt/agent-canvas/explainer-video && \
-    cd /opt/agent-canvas/explainer-video && \
-    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --omit=dev --no-audit --no-fund && \
-    node core/cli.mjs --help >/dev/null && \
-    mkdir -p /opt/agent-canvas/bundled-skills/explainer-video /home/openhands/.cache/doorlessai && \
-    cp -a /opt/agent-canvas/explainer-video/skills/explainer-video/. /opt/agent-canvas/bundled-skills/explainer-video/ && \
-    ln -s /opt/agent-canvas/explainer-video /home/openhands/.cache/doorlessai/explainer-video && \
-    chown -R openhands:openhands /opt/agent-canvas/explainer-video /opt/agent-canvas/bundled-skills/explainer-video /home/openhands/.cache/doorlessai
-
-# Fetch 12 LinkedIn marketing skills (pure markdown, zero runtime deps).
-RUN git clone --depth=1 https://github.com/baobabstack-code/linkedin-skills.git /tmp/linkedin-skills && \
-    cp -a /tmp/linkedin-skills/skills/. /opt/agent-canvas/bundled-skills/ && \
-    rm -rf /tmp/linkedin-skills && \
-    chown -R openhands:openhands /opt/agent-canvas/bundled-skills/linkedin-*
+COPY --chown=openhands:openhands tools/aas-skills/ai-code-review-triage/ /opt/agent-canvas/bundled-skills/ai-code-review-triage/
+COPY --chown=openhands:openhands tools/aas-skills/api-security-best-practices/ /opt/agent-canvas/bundled-skills/api-security-best-practices/
+COPY --chown=openhands:openhands tools/aas-skills/docker-expert/ /opt/agent-canvas/bundled-skills/docker-expert/
+COPY --chown=openhands:openhands tools/aas-skills/frontend-design/ /opt/agent-canvas/bundled-skills/frontend-design/
 
 USER openhands
 

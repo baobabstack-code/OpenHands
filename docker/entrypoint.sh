@@ -614,7 +614,20 @@ trap 'exit 0' SIGINT SIGTERM
 # a persistent volume mounted at /home/openhands/.openhands never hides them.
 if [ -d /opt/agent-canvas/bundled-skills ]; then
   mkdir -p /home/openhands/.openhands/skills
-  rm -rf /home/openhands/.openhands/skills/stickman-video-director /home/openhands/.openhands/skills/archify
+  rm -rf \
+    /home/openhands/.openhands/skills/stickman-video-director \
+    /home/openhands/.openhands/skills/directing-stickman-videos \
+    /home/openhands/.openhands/skills/explainer-video \
+    /home/openhands/.openhands/skills/video-studio \
+    /home/openhands/.openhands/skills/viral-drama-studio \
+    /home/openhands/.openhands/skills/ghost-editor \
+    /home/openhands/.openhands/skills/openmontage \
+    /home/openhands/.openhands/skills/archify \
+    /home/openhands/.openhands/skills/linkedin-* \
+    /home/openhands/.openhands/skills/boring-marketing-* \
+    /home/openhands/.openhands/skills/copywriting \
+    /home/openhands/.openhands/skills/ai-seo \
+    /home/openhands/.openhands/skills/launch-strategy
   for _skill_dir in /opt/agent-canvas/bundled-skills/*; do
     [ -d "$_skill_dir" ] || continue
     _skill_name="$(basename "$_skill_dir")"

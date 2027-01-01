@@ -83,25 +83,25 @@ describe("Docker runtime package metadata", () => {
     );
   });
 
-  it("stages directing-stickman-videos, playwright-browser-qa, and archify-pr with matching frontmatter names", () => {
+  it("stages pure Software & Mobile Engineering skills and excludes moved media/marketing engines", () => {
     const dockerfile = readDockerfile();
 
-    expect(dockerfile).toContain(
-      "/opt/agent-canvas/bundled-skills/directing-stickman-videos",
-    );
-    expect(dockerfile).toContain(
-      "/opt/agent-canvas/bundled-skills/explainer-video",
-    );
-    expect(dockerfile).toContain("baobabstack-code/linkedin-skills.git");
     expect(dockerfile).toContain(
       "/opt/agent-canvas/bundled-skills/playwright-browser-qa/",
     );
     expect(dockerfile).toContain(
       "/opt/agent-canvas/bundled-skills/archify-pr/",
     );
-    expect(dockerfile).not.toContain(
-      "/opt/agent-canvas/bundled-skills/stickman-video-director/",
+    expect(dockerfile).toContain(
+      "/opt/agent-canvas/bundled-skills/expo-mobile-factory/",
     );
+    expect(dockerfile).toContain(
+      "/opt/agent-canvas/bundled-skills/docker-expert/",
+    );
+    expect(dockerfile).not.toContain("remotion@");
+    expect(dockerfile).not.toContain("directing-stickman-videos");
+    expect(dockerfile).not.toContain("baobabstack-code/explainer-video.git");
+    expect(dockerfile).not.toContain("baobabstack-code/linkedin-skills.git");
 
     const stagedLocalSkills = [
       {
